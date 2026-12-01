@@ -116,7 +116,7 @@ def sends_of(x):
 
 def step(x, e):
     """The strategy's update from one round's hearing ``e``: apply the rule's W_O W_V to each head value, residual,
-    LN, FFN, residual, LN, with ``rho`` and the maps W_O W_V told in the rule value (Ch 4 lem.values_natural)."""
+    LN, FFN, residual, LN, with ``rho`` and the maps W_O W_V told in the rule value (a linear map after a mixture is the mixture of its images; a Ch 4 lemma cut from the book, commit 99cab973)."""
     raw_heads = e[:HEADS * M].reshape(HEADS, M)
     rule = e[HEADS * M:]
     r = unpack(rule[:RHO], RHO_SHAPES)
@@ -150,7 +150,7 @@ def hear_round(q, l, S, rho_copies=None):
         e = []
         for a in range(HEADS):
             scores = jnp.stack([jnp.dot(w[f"Q{a}"] @ addrs[i], w[f"K{a}"] @ addrs[j]) / jnp.sqrt(DK) for j in range(N)])
-            P = jax.nn.softmax(scores)                                          # the head row, a distribution (eqn.softmax_attention_hearing)
+            P = jax.nn.softmax(scores)                                          # the head row, a distribution (Ch 4 eqn.softmax)
             e.append(sum(P[j] * vals[j] for j in range(N)))                    # the mixture of the streams
         r_i = rho if rho_copies is None else rho_copies[i]
         maps = [jnp.ravel(w[f"O{a}"] @ w[f"V{a}"]) for a in range(HEADS)]

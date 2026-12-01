@@ -1,6 +1,7 @@
 """The addressed operad after the matter's own messages and P77, and the book's attention operad (book plan P79 (b)).
 
-The book's Ch 4 attention operad (``def.attention_arrangement``, ``eqn.attention_substitution``, 2026-10-29) differs
+The book's Ch 4 attention operad (its definition and substitution formula as of 2026-10-29, cut from the book,
+commit 99cab973; the nearest now are the voiced communication arrangements of Ch 4 ``sec.voiced_networks``) differs
 from the paper's operad of ``attention.py`` in three ways: a box's interface carries messages only (P77, no
 positions); a box may hear itself through the arrangement (``T_ii``); and the matter sends messages of its own
 (``T_{i voice}``, P73 (c)). ``addressed.py`` was built against the paper's operad, so it has none of these. This module
@@ -312,10 +313,10 @@ def substitute(a: AddrOp, parts: Sequence[AddrOp], label: str = "", old_rule: bo
 
 
 # ---------------------------------------------------------------------------
-# The book's attention operad (Ch 4 def.attention_arrangement, eqn.attention_arrangement,
-# eqn.attention_substitution): no positions, self-hearing allowed, the matter's own messages.
+# The book's attention operad (Ch 4's definition, arrangement and substitution formula, cut from the book, commit
+# 99cab973): no positions, self-hearing allowed, the matter's own messages.
 # Its exact-inclination arrangements only: since 2026-11-02 (d1fbc71b, David: "please drop exactness") the book's
-# def.attention_arrangement takes any inclination field; ``AttOp`` takes a cost, ``AddrOp`` takes any ``omega``.
+# definition took any inclination field; ``AttOp`` takes a cost, ``AddrOp`` takes any ``omega``.
 # ---------------------------------------------------------------------------
 
 
@@ -387,7 +388,7 @@ def att_unit(d: int) -> AttOp:
 
 
 def att_substitute(phi: AttOp, psis: Sequence[AttOp], label: str = "") -> AttOp:
-    """``eqn.attention_substitution``, row by row; configuration order ``Q_{psi_1} x ... x Q_{psi_n} x Q_phi``."""
+    """The cut attention operad's substitution formula (commit 99cab973), row by row; configuration order ``Q_{psi_1} x ... x Q_{psi_n} x Q_phi``."""
     psis = list(psis)
     n = phi.n
     for i, p in enumerate(psis):

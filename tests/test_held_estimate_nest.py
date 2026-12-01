@@ -47,7 +47,7 @@ differ on the way, and when the reader goes deaf.
 
 **The nest.** Outer ``O`` (2-ary): box 1 the group ``G`` (2-ary, the senders), box 2 the reader; ``T^O_{21} =
 T_{gamma_o}``, ``T^O_{12} = T_{gamma_b}``. ``G``: ``T^G_{0j} = T_{gamma_j}``, ``T^G_{j0} = T_{beta_j}``, the senders
-not hearing each other. By ``prop.attention_operad`` the reader hears sender ``j`` through ``gamma_o gamma_j`` and
+not hearing each other. By the attention operad's substitution (Ch 4, cut from the book, commit 99cab973) the reader hears sender ``j`` through ``gamma_o gamma_j`` and
 sender ``j`` hears the reader through ``beta_j gamma_b``; but the reader hears *one* message, the sum
 ``W = gamma_o (gamma_1 w_1 + gamma_2 w_2)``, and acknowledges that. So at rest
 ``g_j = beta_j gamma_b gamma_o (gamma_1 w_1 + gamma_2 w_2) / w_j``: the product of the gammas along the path only when
@@ -280,7 +280,7 @@ def nest_rest(gammas, betas, gamma_o, gamma_b, mu=None):
 
 
 def test_loop_forcing_is_minus_d_of_the_summed_costs_and_substitution_agrees():
-    """REPRODUCES ``prop.costs_nest`` and ``prop.attention_operad`` on the loop: the whole's forcing is ``-d`` of
+    """REPRODUCES ``prop.costs_nest`` and the cut attention operad's proposition (commit 99cab973) on the loop: the whole's forcing is ``-d`` of
     the sender's cost at the return it hears plus the reader's cost at what arrives, as a function of all seven
     coordinates (shadows included); and the pair by substitution equals the lens composite in readout, forcing and a
     50-step trajectory."""
@@ -412,7 +412,7 @@ GAMMAS, BETAS, GAMMA_O, GAMMA_B = (1.0, 0.5), (1.0, 1.0), 0.5, 1.0
 
 
 def test_nest_substitution_agrees_with_the_stepwise_lens_composite():
-    """REPRODUCES ``prop.attention_operad`` on a branching composite: ``O(G, 1)`` by the explicit substitution, the
+    """REPRODUCES the cut attention operad's proposition (commit 99cab973) on a branching composite: ``O(G, 1)`` by the explicit substitution, the
     three parts filling its boxes, equals the stepwise lens composite (the senders into ``G``, then that and the reader
     into ``O``) in readout, forcing and trajectory; and the composite's transfers are the products along the paths:
     the reader hears sender ``j`` through ``gamma_o gamma_j`` and sender ``j`` hears the reader through
@@ -439,7 +439,7 @@ def test_nest_substitution_agrees_with_the_stepwise_lens_composite():
 def test_alone_in_its_group_a_sender_estimates_the_product_of_the_gammas():
     """CHECKS THE HAND RESULT for a sender alone in its group (the other frozen silent): its estimate comes to the
     product of the gammas along the round trip, ``beta_1 gamma_b gamma_o gamma_1``, and its loudness to the loop's
-    rest at that path, as ``sec.attention_nesting``'s composite transfer says."""
+    rest at that path, as the composite transfer of the cut section on nesting attention arrangements (commit 99cab973) said."""
     senders = [hearing_sender(label="s1"), hearing_sender(lam0=-30.0, g0=0.0, frozen=True, label="s2")]
     rd, grp, out = acknowledging_reader(eta_mu=0.0), group(GAMMAS, BETAS), outer(GAMMA_O, GAMMA_B)
     traj = run(nest(senders, rd, grp, out), 8000)
@@ -512,7 +512,7 @@ def test_a_price_charged_above_reaches_a_sender_scaled_by_the_gammas_between():
     same forcing on the whole when ``c = c_G gamma_j = c_O gamma_j`` for each sender ``j``: the price pulls back along
     the transfers the message passed through to the sender's matter, which is what moves (``prop.costs_nest``). The
     outer level's own ``gamma_o`` does not enter: a cost function is of the messages the internal boxes send, before
-    that level's transfers act (``def.attention_arrangement``), so ``c_O = c_G``, not ``c_G / gamma_o`` as this run
+    that level's transfers act (the cut attention arrangement, commit 99cab973), so ``c_O = c_G``, not ``c_G / gamma_o`` as this run
     first wrote. With unequal ``gamma_j`` one price above is unequal prices below."""
     rd, rng = acknowledging_reader(), np.random.default_rng(9)
     g1, g2 = GAMMAS

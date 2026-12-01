@@ -1,4 +1,5 @@
-"""Learning whom to trust, run in time (book Ch 5 ``ex.learning_trust``, on Ch 4's communication networks).
+"""Learning whom to trust, run in time (the book's example of learning whom to trust, cut from the book, commit 13d0cfa7; on Ch 4's communication
+networks).
 
 David, 2026-10-29, of the batch run this replaces (``test_shared_evidence.py`` part 4, where the days sat in the
 coordinates of one value space ``R^400`` and every member sent all their reports at every step): "seems like a total
@@ -9,8 +10,8 @@ are softmax of three scores.
 
 **The arrangement, as the book draws it.** Bob is ``phi : R, R, R -> R`` of the attention operad, silent: three
 internal boxes of object ``R``, the outside hearing member ``i`` in the proportion ``q_i = softmax(s)_i`` (Ch 4
-``eqn.network_integrator``: state the scores ``s``, configuration the proportions, readout softmax), the rest zero;
-no voice constant; cost the book's one-day cost in ``ex.learning_trust`` (``eqn.trust_day_cost``),
+the network integrator of a Ch 4 equation cut from the book, commit 99cab973: state the scores ``s``, configuration
+the proportions, readout softmax), the rest zero; no voice constant; cost the one-day cost of that cut example,
 ``(1/2)(z - sum_i q_i y_i)^2``; the integrator pulls the load at ``q`` back to the scores along softmax and steps
 at the learning rate ``mu``.
 
@@ -22,7 +23,7 @@ draw; nothing repeats. The whole is closed and run by ``closed_step`` (the dynam
 checked against ``Phi`` on its first steps) at durations ``1/4`` and ``1/8``, which land exactly on the day
 boundaries.
 
-**Predictions, written before the run** (the agent's, from Ch 5 ``prop.trust_precisions``(b)): Bob's expected cost
+**Predictions, written before the run** (the agent's, from part (b) of a Ch 5 proposition on trust and precisions, cut from the book, commit 13d0cfa7): Bob's expected cost
 on one day is ``(1/2) sum_i q_i^2 sigma_i^2``, least on the simplex at the precision shares ``(4, 1, 1/4) / 5.25``
 ``= (0.762, 0.190, 0.048)``, where the mixture's squared error is ``1/5.25 = 0.190``, below the best member's ``0.25``.
 Since Bob's scores move slowly against the days (``mu`` small), what moves him over many days is the days' average of
@@ -83,7 +84,7 @@ def member(reports, label):
 
 
 def scores(mu, label="scores"):
-    """Bob's integrator (Ch 4 eqn.network_integrator, one row): state three scores ``s``, configuration
+    """Bob's integrator (the Ch 4 network integrator, cut from the book, commit 99cab973; one row): state three scores ``s``, configuration
     ``softmax(s)``, update ``s + tau mu (d softmax)^T xi`` for the load ``xi`` at the configuration."""
     def pull(s, xi):
         _, vjp = jax.vjp(jax.nn.softmax, s)

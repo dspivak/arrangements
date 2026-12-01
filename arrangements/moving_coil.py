@@ -68,7 +68,8 @@ def field_energy(L1: float, L2: float, M0: float) -> Callable[[Array, Array], Ar
 
 
 def coils_at(L1: float, L2: float, M0: float, lam0: Numbers, rule: str, tau: float, K: int = 1) -> Arrangement:
-    """Two coils and their shared field, as the book's Ch 6 ``ex.moving_coil`` draws them: state ``(lam1, lam2)``, the flux through
+    """Two coils and their shared field, as the book's Ch 6 drew them in its example of a coil moved past a coil (replaced 2026-11-10, run 2524b69e, and no
+longer in the book): state ``(lam1, lam2)``, the flux through
     each. The first coil has both ends on the ground, so its flux never changes; the second runs from a capacitor to the ground
     and rides a cart. It hears ``(q, x)``, the capacitor's voltage and the cart's position. Inclination on its state: ``(0, q)``.
     Pushback: ``-i2`` on the voltage, ``i = L(x)^{-1} lam``, and the force ``-dH/dx`` on the position. With ``M0 = 0`` it is two
@@ -89,7 +90,7 @@ def coils_at(L1: float, L2: float, M0: float, lam0: Numbers, rule: str, tau: flo
 def magnet_past_coil(L1: float = 1.0, L2: float = 1.0, M0: float = 0.5, C: float = 1.0, m: float = 1.0,
                      x0: float = -6.0, p0: float = 1.5, i0: Numbers = (1.0, 0.0), s0: float = 0.0,
                      rule: str = "rk4", tau: float = 0.05, K: int = 1) -> Arrangement:
-    """The closed system of Ch 6 ``ex.moving_coil``: a capacitor and a cart, and over them the two coils. It starts with the
+    """The closed system of that former Ch 6 example: a capacitor and a cart, and over them the two coils. It starts with the
     currents ``i0`` (two numbers) at separation ``x0``."""
     lam0 = inductance(L1, L2, M0)(x0) @ jnp.asarray(i0, float)
     boxes = tensor_arrangements([tank(C, s0, rule, tau, K), cart(m, x0, p0, rule, tau, K)])

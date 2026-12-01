@@ -127,7 +127,7 @@ def top_boundary(q):
 
 def test_team_of_teams_hears_by_products():
     """The composite's out-transfer is the top's trust-levels times each group's, read off the addresses
-    (``prop.hearing_mixes`` with address-dependent trust-levels): checked against the formula at random points."""
+    (the hearing-teams mixing proposition, cut from the book, commit 13d0cfa7, with address-dependent trust-levels): checked against the formula at random points."""
     whole = nested(0, obs_dim=1)
     rng = np.random.default_rng(7)
     for _ in range(5):

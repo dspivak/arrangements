@@ -9,7 +9,7 @@ queries do. The definition and its proof are in the book repository,
 ``notes/runs/p5g-f519e448/RESULTS.md``; everything here is the agents' and *proposed*.
 
 **Words.** A slot's *place* below (the field ``place``, the type ``Places``) is its (address, query); in a
-message to David, and in the book (Ch 4 ``sec.messages``), say *address and query*, never *place*, which he reads
+message to David, and in the book (Ch 4 ``sec.addressing``), say *address and query*, never *place*, which he reads
 as the positions Ch 4 dropped (P77).
 
 **Objects and interfaces.** An object is a number ``r`` of *slots*. A slot sends an address

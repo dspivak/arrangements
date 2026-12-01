@@ -307,7 +307,7 @@ def test_the_old_rule_misses_the_composite_in_arr():
 
 
 def test_book_attention_substitution_is_composition_in_arr():
-    """Prediction 4: ``eqn.attention_substitution`` is the composite in ``arr`` of ``eqn.attention_arrangement``,
+    """Prediction 4: the cut attention operad's substitution (commit 99cab973) is the composite in ``arr`` of its arrangements,
     with voices and ``T_ii`` nonzero, uneven, with a nullary part; and the unit laws."""
     phi = random_att((1, 2, 1, 1), 41, label="phi")
     psis = [random_att((2, 1, 1), 42, label="psi1"), random_att((1,), 43, label="psi2"),
@@ -485,7 +485,7 @@ def test_eye_composes_with_any_kernel():
 
 def test_at_a_point_the_addressed_operad_is_attention():
     """Chapter order (P79 (b)): with address space R^0 and one-slot objects, an addressed operation's data is an attention
-    arrangement's (one shown slot, the external box), and substitution is eqn.attention_substitution: j at dim_P = 0 is
+    arrangement's (one shown slot, the external box), and substitution is the cut attention operad's (commit 99cab973): j at dim_P = 0 is
     the identification, its composite equal to the attention composite in every datum and as arrangements in arr."""
     phi = random_att((1, 2, 1, 1), 101, label="phi")
     psis = [random_att((2, 1, 1), 102), random_att((1,), 103), random_att((1, 2), 104)]

@@ -1,7 +1,8 @@
-"""Ch 4 ex.two_speakers: one listener hearing two speakers through the network (p, 1-p).
+"""One listener hearing two speakers through the network (p, 1-p): the first row of Ch 4 ex.load_two_speakers, whose
+one-listener version, the example *Two speakers, one listener*, was cut from the book, commit 99cab973.
 
 The static arrangement whose out-transfer is the value action of the network P_p = (p, 1-p) from two speakers to
-one listener, run through Phi with a load at the listener's value. Expected (book, prop.network_actions):
+one listener, run through Phi with a load at the listener's value. Expected (book, eqn.value_action and prop.network_loads):
 the listener receives p v1 + (1-p) v2; the load l comes back to the speakers as (p l, (1-p) l); at p = 0 speaker 1
 is silenced both ways. The load on p along the simplex direction (1, -1) is l (v1 - v2), read off a one-dimensional
 configuration integrator whose readout is p itself (the same arrangement with p as its configuration).

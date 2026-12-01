@@ -4,7 +4,7 @@ written before this file).
 
 The reading under test (P5 (m) claim 1): a positive-weight message ``(h, w)`` on ``V = R^r`` is the
 likelihood ``exp(<h, x> - w |x|^2 / 2)``, the bell curve ``N(h/w, I/w)`` up to a constant, so weight is
-precision and value is the mean. Part 1 checks the reading on numbers, and it is Ch 5 ``ex.message_encoding``, the
+precision and value is the mean. Part 1 checks the reading on numbers, and it is a Ch 5 example cut from the book (commit 13d0cfa7), the
 encoding ``enc(h, w) = exp(h z - w |z|^2 / 2)`` taking sums of messages to products, ``0`` to ``1`` and scaling to
 powers, on ``R^1``. Parts 2-5 run attention
 arrangements of ``attention.py`` composed in arr with frozen scouts (the idiom of
@@ -22,7 +22,7 @@ stipulation, as in tests/test_fire.py part 4).
 Not the book's run (2026-10-29, Claude Opus 5.5, b0471e87): David called the batch form "seems like a total
 violation of the model. how could this be at all reasonable? the whole thing is a time-based physics. now you're
 cheating that? untenable.", since it runs an operation on the object ``R^K``, with one weight for all
-trials and no clock, not Ch 4's ``phi : R, R, R -> R``. Ch 4 ``ex.learning_trust`` now reports
+trials and no clock, not Ch 4's ``phi : R, R, R -> R``. Ch 4's example of learning whom to trust (since cut from the book, commit 13d0cfa7) then reported
 ``tests/test_trust_in_time.py``, where a day lasts duration 1 and the reports arrive one day at a time.
 """
 
@@ -188,12 +188,12 @@ def test_2_pooling():
 
 
 # ---------------------------------------------------------------------------
-# Part 3: the echo (exc.self_through_group).
+# Part 3: the echo (Ch 4's exercise "Hearing oneself through a group", cut from the book, commit 99cab973).
 # ---------------------------------------------------------------------------
 
 
 def test_3_echo_counts_a_report_twice():
-    """Prediction (4): in the nest of exc.self_through_group with ``T^phi_11 = id``, the part in
+    """Prediction (4): in the nest of that cut exercise with ``T^phi_11 = id``, the part in
     ``B_11`` receives ``m_0 + m_11 + 2 m_12 + m_21``: weight 5 from 4 independent reports, value
     error variance ``7/25`` against the ``1/5`` its weight claims and the ``1/4`` of pooling once."""
     Z, I = zero_transfer(1), identity_transfer(1)

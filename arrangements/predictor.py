@@ -1,6 +1,6 @@
-"""A predictor beside a physical system, one-way and active (book Ch 4 ``sec.prediction_learning``).
+"""A predictor beside a physical system, one-way and active (book Ch 4 ``sec.predictor_active``).
 
-The book's predictor (``eqn.predictor_look_ahead``, ``eqn.predictor_residual``, ``eqn.predictor_update``):
+The book's predictor (``eqn.predictor_look_ahead``, ``eqn.predictor_cost``, ``eqn.predictor_update``):
 an integrator with state ``(x, theta)`` (the estimate ``x``; ``mu`` in the code), configuration space ``X``,
 look-ahead the forecast ``f(theta, tau, x)``, cost ``1/2 |y - o(xhat)|^2`` at the value ``y`` it hears, and
 update

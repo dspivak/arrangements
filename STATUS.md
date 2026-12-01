@@ -2311,7 +2311,7 @@ starts, no funnel, no step-size edge. 13 tests in the file.
 ### 3.72 Five peers who move to hear one another better (book P5 (k), Ch 4 `ex.five_peers`, cut from the book 2026-10-24 by P5 (l))
 
 `arrangements/five_peers.py`, `tests/test_five_peers.py` (6 tests, about 100 s). An attention arrangement
-(`attention.py`) whose matter is five places on the line, its transfers the softmin hearing of `sec.messages`
+(`attention.py`) whose matter is five places on the line, its transfers the softmin hearing of Ch 4's section on messages (since cut, commit 13d0cfa7)
 between persons and zero to and from the outside, its five internal boxes filled by person systems `I -> B` whose
 step ignores the force on their report and draws a fresh error (`rand.py`, §3.12), composed in `arr`, seeded, and
 run through `Phi` (`open_step`). Two parents on the one wiring: the averaged cost, the sum of each person's expected

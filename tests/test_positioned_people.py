@@ -224,7 +224,7 @@ def test_moving_people_changes_the_wholes():
 
 
 # ---------------------------------------------------------------------------
-# Piece (ii): Bob walks under the chapter's cost (ex.learning_trust), the form x = 0 as his truth.
+# Piece (ii): Bob walks under the chapter's cost (its example of learning whom to trust, cut from the book, commit 13d0cfa7), the form x = 0 as his truth.
 # ---------------------------------------------------------------------------
 
 KAPPA = 1e-3

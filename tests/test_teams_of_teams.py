@@ -1,4 +1,5 @@
-"""Teams of teams, run in time (book plan P87; Ch 4 ``sec.teams_learn``, the hearing-teams suboperad).
+"""Teams of teams, run in time (book plan P87; the hearing-teams suboperad of a section cut from the book, commit 13d0cfa7; the nearest now is Ch 4
+``sec.teams_of_experts``).
 
 **The question** (David, 2026-10-30, ccb6b0fc, from an outside review: "an example where the compositional formulation
 reveals something surprising that would be difficult to see from the standard equations"). When does a team of teams,
@@ -7,10 +8,10 @@ each group learning whom to trust on its own residual, come to rest where the fl
 **The arrangements.** Four members, each a box filled by a clock part that reads out ``msg(y_a[floor t])``, that day's
 report (as in ``test_trust_in_time``). Two groups, ``A = {1, 2}`` and ``B = {3, 4}``: each a hearing team
 ``R, R -> R`` that hears its members at ``exp(-q^2/2)``, delivers nothing to them, is delivered what comes in at
-``beta = 1``, and has the one residual ``m_0 - sum_j delta_j m_j`` (``eqn.trust_day_cost`` with two members). The
+``beta = 1``, and has the one residual ``m_0 - sum_j delta_j m_j`` (the one-day cost of the book's cut example of learning whom to trust, commit 13d0cfa7, with two members). The
 team hears its groups at ``exp(-q^2/2)`` and delivers what comes in to each at ``beta = 1``, with the same residual.
 The nested team is ``team . (A (x) B)`` in arr, its configuration the product, its forcing the sum of the three costs'
-pulled back (``eqn.predictive_composite``): a group's trust-levels feel the team's residual through the force that
+pulled back (the predictive composite's formula, cut from the book, commit 7694b59b): a group's trust-levels feel the team's residual through the force that
 comes back on the group's readout, and their own. The flat team is one hearing team over the four members. Each is
 closed by a world whose clock delivers ``msg(z[floor t])``, and run by ``closed_step``. A day lasts duration 1.
 

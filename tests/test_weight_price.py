@@ -1,6 +1,6 @@
 """A price on the weight a part sends: one sender, one reader, one exact attention arrangement (book plan P71 (b)).
 
-The book's Ch 4 ``def.attention_arrangement`` lets a cost function push on the messages the internal boxes send. P71 (b)
+The book's Ch 4 attention arrangement (cut from the book, commit 99cab973) let a cost function push on the messages the internal boxes send. P71 (b)
 asks what happens when a reader pays the Gaussian code length of what arrives and the sender pays a price on the
 weight it sends: does the sender fall quiet when the reader already expects its value, and speak up when it does not?
 
@@ -24,7 +24,7 @@ whole is a system ``1 -> B`` run by ``Phi`` (``open_step``) with the zero messag
 
 **Checked.** The forcing of the whole is ``-d`` of one function of ``(v, lam, mu)``, the three costs summed at the
 delivered points (``prop.costs_nest``); the pair as the operad's substitution and as the lens composite agree
-(``prop.attention_operad``), and the unit law holds; the price paid by the sender and the same price charged by the
+(the attention operad, cut from the book, commit 99cab973), and the unit law holds; the price paid by the sender and the same price charged by the
 group give the same forcing. Under ``Phi`` the sender always falls quiet, faster the more the reader disagrees, and
 the reader's belief returns to its prior as the message fades; a slow-to-quiet sender moves the reader further. The
 variant in which the weight is the sender's precision (the code length ``w/2 (v - mu)^2 - log(w)/2``) has the rest
@@ -167,7 +167,7 @@ def test_forcing_is_minus_d_of_the_summed_costs():
 
 
 def test_substitution_agrees_with_the_lens_composite_and_the_unit():
-    """REPRODUCES ``prop.attention_operad`` for this pair: ``group(1, reader)`` by the explicit substitution equals the
+    """REPRODUCES the cut attention operad's proposition (commit 99cab973) for this pair: ``group(1, reader)`` by the explicit substitution equals the
     lens composite of the unit, the reader and the group, in readout, delivery, forcing and trajectory, with the sender
     filling the open box either way; and substituting the pair into the unit, or the unit into its open box, changes
     nothing (the unit laws), the costs summing with ``0`` for the unit."""

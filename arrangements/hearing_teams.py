@@ -1,6 +1,7 @@
 """Addressed hearing teams: members that send a record as their address, teams whose trust-levels read it
 (book plan P104, *Addressed hearing teams: roles nobody assigned*; Ch 4 ``def.addressed_arrangement``,
-``def.predictive_attention``; Ch 5 ``sec.teams_learn``, hearing teams and ``prop.hearing_mixes``).
+and the predictive attention, hearing teams and their mixing proposition that the book cut in commits 7694b59b and
+13d0cfa7; the nearest the book has now is Ch 4 ``sec.teams_of_experts``).
 
 Everything here is built from ``Arrangement``, ``compose_seq`` and ``tensor_arrangements``; the dynamics functor
 (``functors.closed_step``) runs the composite, so every load reaches every configuration by the library's own

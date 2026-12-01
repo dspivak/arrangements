@@ -4,8 +4,8 @@ Everything here is the agents' and *proposed*; the predictions and results are i
 ``notes/runs/p77b-b62b56fe/RESULTS.md``.
 
 Fix a position space ``Pos = R^e``. A position is sent as a *message* of ``Pos``: ``(m z, m)`` in ``R^{e+1}``, mass
-times position and the mass, so that positions add as messages and the value of a sum is the centre of mass (Ch 4
-``prop.message_weight_value`` (c)).
+times position and the mass, so that positions add as messages and the value of a sum is the centre of mass (a
+proposition of Ch 4's section on messages, cut from the book, commit 13d0cfa7).
 
 **Colors** are value dimensions ``d``. The interface of a box of object ``d`` receives a message in ``R^{d+1}`` and sends
 its position message in ``R^{e+1}`` and a message in ``R^{d+1}``. This is the addressed operad of ``addressed_one.py``
@@ -13,9 +13,10 @@ at one place per slot, the place being the position (``iota`` below), on one-slo
 
 **Operations** (``PosOp``) ``d_1, ..., d_n -> d_0``: an integrator; a position readout ``place(q, Z)``, where ``Z`` lists
 the members' sent position messages; transfers ``T_ij(q, Z)`` for ``i, j`` in ``0..n`` (``T_00 = 0``) and the matter's
-messages ``T_iV(q, Z)``, cone maps as in Ch 4 ``def.attention_arrangement``, here also reading ``Z``; a cost.
+messages ``T_iV(q, Z)``, cone maps as in Ch 4's attention arrangement (cut from the book, commit 99cab973), here also reading ``Z``; a cost.
 
-**Substitution** (``substitute``) is ``eqn.attention_substitution`` row by row, each part's data read at its own
+**Substitution** (``substitute``) is that attention arrangement's substitution formula (cut with it; the nearest the
+book has now is composition of voiced communication arrangements, Ch 4 ``sec.voiced_networks``) row by row, each part's data read at its own
 members' position messages and the parent's at the positions its parts send.
 
 ``cone_readout`` gives the readouts of the form ``g_V(q) + sum_i a_i(q) Z_i`` with ``a_i >= 0``: the group's matter's

@@ -148,7 +148,7 @@ def run(arr, schedule, steps, delay=DELAY, check=2, estimate_fn=None):
 
 
 def test_forcing_is_minus_d_of_the_cost():
-    """REPRODUCES ``def.system`` (v) for this sender: its forcing is ``-d`` of the price plus the predicted shortfall plus
+    """REPRODUCES item (v) of the book's former definition of a system (cut, commit 21de5eb1) for this sender: its forcing is ``-d`` of the price plus the predicted shortfall plus
     the prediction error, on all five coordinates; and the shadow coordinates never move."""
     a = held_estimate_sender()
     rng = np.random.default_rng(4)

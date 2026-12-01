@@ -1,4 +1,4 @@
-"""Ch 5 ``ex.finite_projection_lift``: the lift ``pi^! D = D x Q`` for identity steps on finite spaces.
+"""A Ch 5 example cut from the book (commit 13d0cfa7): the lift ``pi^! D = D x Q`` for identity steps on finite spaces.
 
 What runs in the dynamics functor: a source ``b`` and a reader ``q`` that hears it one-way, both configuration parts
 with inclination field ``0``, wired with ``compose_seq``; and the source alone. Their steps ``F`` and ``G``, at durations
@@ -83,7 +83,7 @@ def test_finite_projection_lift():
     push = lambda A: frozenset(x[0] for x in A)
     lift = lambda D: limset([x for x in POINTS if x[0] in D])                # pi^! D = lim_F(pi^{-1} V), V = D
     for D in attr_B:
-        assert lift(D) == frozenset((b, q) for b in D for q in Q)            # eqn.finite_fibre_lift
+        assert lift(D) == frozenset((b, q) for b in D for q in Q)            # the fibre lift of the cut example
         assert push(lift(D)) == D
         for A in attr_X:
             assert (push(A) <= D) == (A <= lift(D))
