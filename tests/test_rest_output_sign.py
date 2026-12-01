@@ -1,25 +1,55 @@
-"""Book Ch 5 ``sec.arrangements_at_rest``, the paragraph after ``def.rest_relation``: why the load at an input port is
-recorded with a minus and the load at an output port without one (Claude Opus 5.5, ccc7e1fe, 2026-11-04; the book's
-outward loads became inward loads on 2026-11-05, 3f86af4b, and these predictions were negated with them).
+"""Beads at rest, and springs in series at rest (book Chapter 6, ``sec.arrangements_at_rest``: ``ex.bead_rest``, linked
+from its footnote "The companion code runs a bead and the two beads to these data", and ``ex.springs_rest``).
 
-Every system here is an arrangement run by the dynamics functor: ``open_step`` is ``Phi``'s step, checked against it.
-The two beads are built with ``parallel_arrangements`` and ``compose_seq`` from a wiring lens. A state is at rest when a
-step leaves it fixed, under the input value and the output load it is told. The closedness check is an ordinary
-Jacobian of the rest map beside those runs.
+For a reader of the book. The *bead* of Ch 3 ``ex.bead`` (``eqn.bead_wd``) is a frictionless mass and a spring nested
+in one wiring; here it is ``bead(m, k, y0)``, built as drawn by ``tests/bead.py``: the box ``mass`` filled by a
+frictionless mass of mass ``m`` at position ``y0`` and at rest, the box ``spring(k)`` with spring constant ``k`` (the
+book's ``kappa``), and the wiring that sends the mass's position ``y`` to the bead's output and to the spring, and the
+bead's input ``x`` to the spring's other end. Its label reads ``(bead_wiring . (mass || spring(k)))``. Its cost
+function is ``k/2 (x - y)^2``; ``pushback(arr, q, x)`` is what it pushes back through its input, ``k (y - x)``. A step
+of the dynamics functor told the input value ``x`` and the load ``lambda`` received at the output is ``open_step``, and
+``fixed(arr, x, lambda, duration)`` asks whether that step leaves the state where it is: whether the bead is *at
+rest* there (``def.rest_relation``). ``two_beads(P1, P2, k1, k2)`` wires the first bead's output to the second's input,
+as in ``eqn.two_beads_at_rest``: the values on the three wires are ``x``, ``y`` and ``z``, and the combined system's
+port data are ``(x, z, -lambda, lambda)``.
 
-Predictions, written before the first run: (a) a bead with input x, output y and stiffness k is at rest with zero
-momentum exactly when the load it receives at its output is k(y - x), and it then pushes back the same k(y - x); (b) its
-inward pair (minus pushback, received) is dC for C = k/2 (x-y)^2 and is closed, while the pair (pushback, received) is
-not; (c) two beads of stiffness 1 and 3, ends 0 and 1, wired output to input, rest with y = 3/4 and one load 3/4 on all
-three wires, the inward loads on the inner wire cancelling; (d) their port data (0, 1, -3/4, 3/4) equal those of two
-springs joined at a mass with both ends inputs, though the far end is an output in one and an input in the other.
-(a)-(c) are Ch 5 ``ex.bead_rest``.
+The paragraph has no numbers of its own; these are spring constants 1 and 3 with free ends at 0 and 1, so the middle
+mass rests at ``y = 3/4`` and all three wires carry the load ``3/4``. Run from the library's folder with it on the
+path, as the README's *Run it* says (``PYTHONPATH=. .venv/bin/python example.py``):
 
-Added for Ch 5 ``ex.springs_rest`` (Claude Opus 5.5, 00f2d232, 2026-11-12), predictions before the code: (e) the two
-springs as the book draws them, a junction box and two stateless spring boxes wired to the two free ends, rest at both
-durations exactly when the junction sits at ``(k1 x1 + k2 x2)/(k1 + k2)`` with zero momentum, and the inward end loads
-are ``dC_eff`` for ``C_eff = k_eff/2 (x2 - x1)^2``, ``k_eff = k1 k2/(k1 + k2)``; at ``k = (1, 3)``, ends ``(0, 1)``:
-junction ``3/4``, loads ``(-3/4, 3/4)``; (f) the same with the junction a configuration part of response ``eta``.
+    import jax
+    jax.config.update("jax_enable_x64", True)
+    import jax.numpy as jnp
+    from arrangements.coalgebra import phase
+    from arrangements.functors import open_step
+    from arrangements.rvect import diagonal
+    from tests.bead import bead
+    from tests.test_rest_output_sign import two_beads
+    at_rest = lambda y: phase(diagonal(jnp.array([1.0])), init=(jnp.array([y]), jnp.array([0.0])))  # mass 1 at y
+    b = bead(at_rest(4.0), 2.0)                       # spring constant 2, position y = 4
+    print(b.label)                                    # (bead_wiring . (mass || spring(2)))
+    print(b.omega(jnp.array([4.0]), jnp.zeros(0), jnp.array([1.0]))[2])  # pushback at the input x = 1: [6.]
+    step = open_step(b, [1.0], [6.0], duration=1.0)  # x = 1, and the load k (y - x) = 6 received at the output
+    print(jax.tree_util.tree_leaves(step(b.P.init))[:2])   # position [4.], momentum [0.]: at rest
+    two = two_beads(at_rest(0.75), at_rest(1.0), 1.0, 3.0)  # spring constants 1 and 3, y = 3/4, z = 1
+    print(two.omega(jnp.array([0.75, 1.0]), jnp.zeros(0), jnp.array([0.0]))[2])  # pushback at x = 0: [0.75]
+
+What the tests check, each of which could fail; every system is an arrangement run by the dynamics functor, and the
+closedness check is an ordinary Jacobian beside those runs. ``test_the_drawn_bead_steps_as_one_box``: the bead as
+drawn takes the same step as one box with the bead's cost, ``eqn.bead_step``. ``test_one_bead_receives_what_it_pushes_back``:
+a bead is at rest, at durations 1/4 and 1, exactly when it receives at its output the load ``k (y - x)`` it pushes back
+through its input. ``test_inward_pair_is_dC_and_closed_pushback_received_pair_is_not``: recording the inward load
+``k (x - y)`` at the input makes the pair of loads the differential of the cost, ``eqn.bead_rest``, and closed;
+recording the pushback instead does not. ``test_two_beads_carry_one_load_and_the_inner_inward_loads_cancel``: the two
+beads rest with one load ``3/4`` on all three wires, each bead alone at rest told it, and the two inward loads on the
+inner wire sum to 0. ``test_port_data_agree_with_two_springs_both_ends_inputs``: their port data ``(0, 1, -3/4, 3/4)``
+are those of two springs joined at a mass with both ends inputs. ``test_springs_in_series_rest_as_one_spring``:
+``ex.springs_rest`` as the book draws it (``two_springs``: a junction box and two stateless springs), with the
+junction a frictionless mass or a configuration part, rests exactly at ``q = (k1 x1 + k2 x2)/(k1 + k2)``, with inward
+end loads the differential of ``k_eff/2 (x2 - x1)^2``: at ``k = (1, 3)`` and ends ``(0, 1)``, ``q = 3/4`` and loads
+``(-3/4, 3/4)``.
+
+For agents: the heads before 2026-12-01 are in ``notes/P31-B-CH6-CH4-HISTORY-2026-12-01.md``.
 """
 
 import jax
@@ -31,6 +61,7 @@ from arrangements.coalgebra import configuration, phase
 from arrangements.functors import open_step
 from arrangements.rvect import diagonal
 from arrangements.wiring import compose_seq, parallel_arrangements, tensor_arrangements, trivial_parameter
+from tests.bead import bead as drawn_bead, flat_bead
 
 Z = jnp.zeros(0)
 DURATIONS = (0.25, 1.0)
@@ -41,13 +72,8 @@ def mass(m, q0=0.0):
 
 
 def bead(m, k, y0=0.0):
-    """Ch 3 ``ex.bead``: a mass and a spring, one input x, one output y, effort field -d(k/2 (x-y)^2)."""
-    return Arrangement(
-        P=mass(m, y0), in_dim_M=0, out_dim_M=0, in_dim_N=1, out_dim_N=1,
-        out_f=lambda q, m_: q, in_f=lambda q, m_, n: Z,
-        omega=exact(lambda q, m_, n: -0.5 * k * jnp.sum((n - q) ** 2)),
-        label=f"bead({k:g})",
-    )
+    """Ch 3 ``ex.bead`` as drawn: a frictionless mass ``m`` at ``y0`` and a spring ``k``, nested (``tests/bead.py``)."""
+    return drawn_bead(mass(m, y0), k)
 
 
 def beads_wire():
@@ -58,6 +84,12 @@ def beads_wire():
         omega=lambda q, m_, n: (Z, jnp.zeros(2), jnp.zeros(1)),
         label="wire",
     )
+
+
+def two_beads(P1, P2, k1, k2):
+    """``eqn.two_beads_at_rest``: beads of spring constants ``k1`` and ``k2`` filled by the frictionless masses ``P1`` and
+    ``P2``, the first's output wired to the second's input."""
+    return compose_seq(parallel_arrangements(drawn_bead(P1, k1), drawn_bead(P2, k2)), beads_wire())
 
 
 def fixed(arr, n_in, xi_out, duration):
@@ -71,6 +103,21 @@ def fixed(arr, n_in, xi_out, duration):
 
 def pushback(arr, q, n_in):
     return np.asarray(arr.omega(q, Z, jnp.asarray(n_in, dtype=float))[2])
+
+
+def test_the_drawn_bead_steps_as_one_box():
+    """The bead nested as ``eqn.bead_wd`` draws it takes the step ``eqn.bead_step`` of one box with its cost."""
+    m, k, q0, p0 = 2.0, 1.5, 0.3, 0.7
+    P = phase(diagonal(jnp.array([1.0 / m])), init=(jnp.array([q0]), jnp.array([p0])))
+    drawn, flat = drawn_bead(P, k), flat_bead(P, k)
+    assert drawn.label == "(bead_wiring . (mass || spring(1.5)))"
+    for d in DURATIONS:
+        for x, lam in [(1.0, 0.0), (-0.4, 2.0)]:
+            a = jax.tree_util.tree_leaves(open_step(drawn, [x], [lam], check=2, duration=d)(drawn.P.init))
+            b = jax.tree_util.tree_leaves(open_step(flat, [x], [lam], check=2, duration=d)(flat.P.init))
+            y = q0 + d * p0 / m
+            assert np.allclose(a[0], y) and np.allclose(a[1], p0 + d * (k * (x - y) + lam))
+            assert np.allclose(a[0], b[0]) and np.allclose(a[1], b[1])
 
 
 def test_one_bead_receives_what_it_pushes_back():
@@ -105,7 +152,8 @@ def test_two_beads_carry_one_load_and_the_inner_inward_loads_cancel():
     y = (k1 * x + k2 * z) / (k1 + k2)
     load = k1 * k2 / (k1 + k2) * (z - x)
     first, second = bead(1.0, k1, y), bead(1.0, k2, z)
-    two = compose_seq(parallel_arrangements(first, second), beads_wire())
+    two = two_beads(mass(1.0, y), mass(1.0, z), k1, k2)
+    assert two.label.count("mass") == 2 and two.label.count("spring") == 2
     for d in DURATIONS:
         assert fixed(two, [x], [load], d)              # the composite, external load on the last wire
         assert fixed(first, [x], [load], d)            # each part alone, told the load on its wires
@@ -138,7 +186,7 @@ def test_port_data_agree_with_two_springs_both_ends_inputs():
 
 
 # ---------------------------------------------------------------------------
-# Ch 5 ex.springs_rest: two springs in series, drawn as the book draws them.
+# Ch 6 ex.springs_rest: two springs in series, drawn as the book draws them.
 # ---------------------------------------------------------------------------
 
 

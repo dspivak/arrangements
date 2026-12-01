@@ -1,17 +1,47 @@
-"""Book Ch 5 ``sec.solutions``: ``ex.waiting_rod_mass``, ``exc.decay_growth`` and the composition law of
-``prop.solutions_functor`` (Claude Opus 5.5, c9fce825, 2026-11-03).
+"""Waiting tells a rod segment from a frictionless mass, and solutions compose (book Chapter 6, ``sec.solutions``:
+``ex.waiting_rod_mass``, linked from its footnote "The companion code runs both at shrinking durations, and checks one
+step at a time that one run of a composite is two runs of its parts agreeing on the shared port"; ``exc.decay_growth``
+and ``prop.solutions_functor``).
 
-The library has no tangent arrangements, so a solution is approached by running an arrangement at shrinking
-durations: each arrangement here is built in ``arr`` and run by the dynamics functor ``Phi`` (``closed_step`` is
-``Phi``'s step, checked against it). The composition law is checked exactly at each duration, one step at a time,
-which is the law of ``prop.solutions_functor`` before the limit: a run of the composite is a pair of runs of the parts
-that agree on the shared port, value and load.
+For a reader of the book. The book's solutions are curves in time of a tangent arrangement; the library has no
+tangent arrangements, so a solution is approached here by running an arrangement through the dynamics functor at
+shrinking durations, ``run(arr, total, n)``: ``n`` steps of duration ``total/n`` (``closed_step`` is the dynamics
+functor's step). ``closed_part(parameter, response, init, cost, label)`` is a closed system with one integrator and
+inclination field minus the differential of ``cost``. The rod segment of ``ex.tangent_heat`` with inclination field 0
+is ``closed_part(configuration, 1/C, [theta0], 0, "rod")``: its state is its configuration, a temperature. The
+frictionless mass ``m`` of ``ex.tangent_phase`` with cost ``kappa/2 q^2`` is ``closed_part(phase, 1/m, (q0, p0),
+kappa/2 q^2, "mass")``: its state is a position and a momentum, its angular frequency ``nu = sqrt(kappa/m)``.
 
-Predictions, written before the first run: (a) a motionless rod segment stays put; (b) a mass on a spring has error
-against the book's formula that halves with the duration, and returns after 2 pi / nu up to that error; (c) decay
-and growth are matched by ``h(s) = 1/s`` with error that shrinks with the duration; (d) the composite
-closed system and the whole chain have equal states at every step; (e) each part alone, told the whole's value and
-load at the shared port, reproduces its own state at every step; (f) the unit changes nothing.
+The paragraph has no numbers of its own; these are ``m = 2``, ``kappa = 3``, from ``(q, p) = (0.7, 1.1)``. Run from the
+library's folder with it on the path, as the README's *Run it* says (``PYTHONPATH=. .venv/bin/python example.py``):
+
+    import jax
+    jax.config.update("jax_enable_x64", True)
+    import jax.numpy as jnp
+    import numpy as np
+    from arrangements.coalgebra import configuration, phase
+    from tests.test_solutions_waiting import closed_part, flat, run
+    rod = closed_part(configuration, 1.0, jnp.array([0.7]), lambda q: 0.0 * q, "rod")
+    print(flat(run(rod, 3.0, 30)))                     # [0.7]: waiting leaves the rod segment where it is
+    m, kappa = 2.0, 3.0
+    nu = np.sqrt(kappa / m)
+    mass = closed_part(phase, 1 / m, (jnp.array([0.7]), jnp.array([1.1])), lambda q: 0.5 * kappa * q**2, "mass")
+    print(flat(run(mass, np.pi / (2 * nu), 800)))      # a quarter turn: the book's formula gives (0.449, -1.715)
+    print(flat(run(mass, 2 * np.pi / nu, 6400)))       # after 2 pi / nu: back near (0.7, 1.1)
+
+What the tests check, each of which could fail. ``test_motionless_rod_is_fixed_by_waiting``: the rod segment does not
+move. ``test_mass_on_a_spring_moves_by_the_books_formula_and_returns``: the frictionless mass follows the book's
+formula for waiting (the display in ``ex.waiting_rod_mass``) with an error that halves when the duration does, moves
+away from its start, and returns after ``2 pi / nu``. ``test_decay_and_growth_are_matched_by_one_over_s``: the two
+systems of ``exc.decay_growth`` (costs ``s^2/2`` and ``-s^2/2``, no rod) are matched by ``h(s) = 1/s``, up to an error
+that shrinks with the duration. For ``prop.solutions_functor``, on three rod segments joined by two joints, split into
+a left part (two segments and a joint, showing the second segment's temperature) and a right part (the third segment
+and the other joint, reading it): ``test_composite_is_the_whole_chain_step_by_step``, the composite of the two parts
+steps as the whole chain; ``test_each_part_alone_reproduces_the_composite_from_the_shared_port``, each part run alone,
+told the whole's value and load at the shared port, has the whole's state at every step; and
+``test_the_unit_changes_nothing``, composing an identity on either side changes no step.
+
+For agents: the heads before 2026-12-01 are in ``notes/P31-B-CH6-CH4-HISTORY-2026-12-01.md``.
 """
 
 import jax

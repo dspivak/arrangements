@@ -1,7 +1,40 @@
-"""P53 (l): families closed under nesting in arr, each checked on a branching composite.
+"""Closed inclination fields rest isotropically, and a waterfall breaks it (book Chapter 6, ``sec.linear_rest``: the
+paragraph after ``prop.linear_rest``, linked from its footnote "The companion code checks ``exc.rest_isotropic`` on a
+nonlinear system, and its failure when a waterfall term is added"); and, below it, other families of arrangements
+closed under nesting.
 
-Book repo ``notes/runs/p53l-2e8eeac1/RESULTS.md`` (Claude Opus 5.5, 2e8eeac1, 2026-10-21) has the proofs; these
-tests check them on data. Every composite is built with ``compose_seq`` and ``parallel_arrangements`` (the book's
+For a reader of the book. ``exc.rest_isotropic`` says that when an arrangement's inclination field is closed and its
+integrator is critical (``def.critical``: it can rest at any configuration, and only under the load 0), the port data at rest pair to zero under the
+symplectic pairing ``eqn.port_symplectic``, with no linearity needed. ``nonlinear_system(closed)`` is a system
+``1 -> <R|R>`` whose integrator is critical (``configuration``: its state is a configuration ``q`` in ``R^2``, which a
+load moves by that load times the duration), reading out ``q0 + sin q1``, with inclination field minus the
+differential of the nonlinear cost ``k(q, n)`` at the configuration and the input ``n``: closed. With ``closed=False``
+the waterfall of Ch 2 ``exc.waterfall_cost`` is added between the stock ``q0`` and the input: a flow ``I = 0.8 q0``,
+pushed back as ``-I`` to ``q0`` and ``+I`` to the input, one-way like the waterfall's, so the field is no longer closed.
+``rest_pairing(a, count, seed)`` finds ``count`` points at rest, each the configuration with the input value and the
+load at the output that hold it still (``def.rest_relation``); checks that a step of the dynamics functor
+(``open_step``) told those leaves the configuration where it is; and returns the largest pairing of two tangent
+directions of the set at rest, and the farthest such a step moved the configuration.
+
+Run from the library's folder with it on the path, as the README's *Run it* says (``PYTHONPATH=. .venv/bin/python example.py``):
+
+    import jax
+    jax.config.update("jax_enable_x64", True)
+    from tests.test_p53l_families import nonlinear_system, rest_pairing
+    print(nonlinear_system(True).label)           # nonlin
+    for closed in (True, False):
+        print(closed, rest_pairing(nonlinear_system(closed), 4, seed=53))
+    # True (8e-17, 1e-16): the pairing vanishes, as the exercise says; False (0.56, 2e-15): with the waterfall it
+    # does not. In both, a step of the dynamics functor leaves each point found at rest, to rounding.
+
+What the test checks, which could fail: ``test_nonlinear_closed_rest_set_is_isotropic``, at four points at rest each,
+the pairing is below ``1e-9`` exactly when the field is closed, and every point found is at rest under a step of the
+dynamics functor at durations 1/4 and 1. ``test_port_one_form_identity_on_an_arrangement_with_four_ports`` checks the
+identity behind the exercise, on an arrangement with ports on both sides.
+
+The rest of this file is earlier work, for agents (book plan P53 (l)): families closed under nesting in arr, each
+checked on a branching composite. Book repo ``notes/runs/p53l-2e8eeac1/RESULTS.md`` (Claude Opus 5.5, 2e8eeac1,
+2026-10-21) has the proofs; these tests check them on data. Every composite is built with ``compose_seq`` and ``parallel_arrangements`` (the book's
 ``eqn.arr_compose``, ``eqn.stateless_composite_effort``, ``eqn.arr_tensor``) and every step is taken by ``closed_step``,
 the dynamics functor's step. The branching composite throughout is ``b . (a1 (x) a2)``: two systems filling the two
 internal boxes of ``b``, whose delivery copies the external input to both.
@@ -22,6 +55,9 @@ internal boxes of ``b``, whose delivery copies the external input to both.
 - (l4) the prediction market's trust boxes, nested, step as the compositor's flat trust at unit duration only, and
   the Hebbian draft's operation steps as the draft says, its compositor W + W' commuting with unit steps without
   being a morphism of arrangements.
+
+For agents: the head before 2026-12-01 is in ``notes/P31-B-CH6-CH4-HISTORY-2026-12-01.md``; until then the
+non-closed term added ``0.8 q0`` to the input only, not the waterfall's pair.
 """
 
 import jax
@@ -30,7 +66,7 @@ import numpy as np
 
 from arrangements.arrangement import Arrangement
 from arrangements.coalgebra import CotCoalg, configuration, phase
-from arrangements.functors import closed_step
+from arrangements.functors import closed_step, open_step
 from arrangements.rvect import constant
 from arrangements.wiring import compose_seq, parallel_arrangements, trivial_parameter
 
@@ -183,7 +219,7 @@ def rest_relation_basis(arr):
     """The rest relation of a linear system 1 -> N with critical matter: B(ker balance), as a matrix of columns.
 
     Parameters e = (q, n_in, xi_nout); port data (n_in, n_out, xi_nin, xi_nout), forces recorded outward,
-    the negatives of the book's inward loads (Ch 5 def.rest_relation), which changes no isotropy or Lagrangian test: xi_nin = omega_n, xi_q = omega_q - (d_q out)^T xi_nout.
+    the negatives of the book's inward loads (Ch 6 def.rest_relation), which changes no isotropy or Lagrangian test: xi_nin = omega_n, xi_q = omega_q - (d_q out)^T xi_nout.
     """
     dq, di, do = arr.P.Q_dim, arr.in_dim_N, arr.out_dim_N
 
@@ -226,48 +262,69 @@ def test_linear_exact_critical_composite_rests_in_a_lagrangian_relation():
 # ---------------------------------------------------------------------------
 
 
-def nonlinear_system(closed):
-    """1 -> <R|R> with two critical stocks, readout q0 + sin q1, cost k(q, n); a waterfall term breaks closedness."""
+def nonlinear_system(closed, kappa=0.8):
+    """``1 -> <R|R>`` with a critical integrator on ``R^2``, readout ``q0 + sin q1``, and inclination field ``-dk`` for a
+    nonlinear cost ``k(q, n)``. With ``closed=False``, the waterfall of Ch 2 ``exc.waterfall_cost`` is added between the
+    stock ``q0`` and the input ``n``: the flow ``I = kappa q0`` is pushed back as ``-I`` to ``q0`` and ``+I`` to ``n``."""
     def k(q, n):
         return 0.5 * q[0] ** 2 * q[1] + jnp.cos(q[0] * n[0]) + 0.25 * q[1] ** 4 + n[0] * q[1] + 0.5 * q[0] ** 2
 
     def omega(q, n):
         gq, gn = jax.grad(k, argnums=(0, 1))(q, n)
-        xn = -gn + (0.0 if closed else 0.8 * q[0])
-        return -gq, xn
+        if closed:
+            return -gq, -gn
+        flow = kappa * q[0]                                       # the waterfall's I, in q0 alone
+        return -gq + jnp.array([-flow, 0.0]), -gn + flow
 
     P = configuration(constant(jnp.eye(2)))
     return system(P, lambda q: jnp.array([q[0] + jnp.sin(q[1])]), omega, label="nonlin")
 
 
+def rest_pairing(a, count, seed):
+    """For a system ``a : 1 -> <R|R>`` with a critical integrator on ``R^2``: find ``count`` points at rest, a
+    configuration ``q`` with the input value ``n`` and the load received at the output that hold it (Newton, with ``q``
+    held, from random starts); return the largest symplectic pairing of two tangent directions of the set at rest
+    there, and the farthest a step of the dynamics functor, told ``n`` and that load at durations 1/4 and 1, moved
+    ``q``. Port data are recorded as (input value, output value, pushback at the input, minus the load received at the
+    output), the negatives of the book's inward loads, which changes no pairing's vanishing."""
+    rng = np.random.default_rng(seed)
+
+    def balance(e):                                               # the total load at q, which rest makes 0
+        q, n, xo = e[:2], e[2:3], e[3:4]
+        xq, _, _ = a.omega(q, Z0, n)
+        _, vjp = jax.vjp(lambda qq: a.out_f(qq, Z0), q)
+        return xq - vjp(xo)[0]
+
+    def port(e):
+        q, n, xo = e[:2], e[2:3], e[3:4]
+        return jnp.concatenate([n, a.out_f(q, Z0), a.omega(q, Z0, n)[2], xo])
+
+    worst, moved, found = 0.0, 0.0, 0
+    while found < count:
+        e = jnp.array(rng.normal(size=4))
+        for _ in range(40):                                       # Newton on (n, xi_out), with q held
+            F = balance(e)
+            Ju = jax.jacfwd(balance)(e)[:, 2:]
+            e = e.at[2:].add(-jnp.linalg.solve(Ju, F))
+        if not jnp.allclose(balance(e), 0.0, atol=1e-10):
+            continue                                              # no rest point from this start
+        found += 1
+        q, n, xo = e[:2], e[2:3], e[3:4]
+        for d in (0.25, 1.0):                                     # at rest under the dynamics functor's step
+            moved = max(moved, float(jnp.abs(open_step(a, n, -xo, check=2, duration=d)(q) - q).max()))
+        _, s, vt = np.linalg.svd(np.asarray(jax.jacfwd(balance)(e)))
+        T = vt[2:].T                                              # the tangent plane of the set at rest
+        V = np.asarray(jax.jacfwd(port)(e)) @ T
+        worst = max(worst, float(np.abs(symplectic(V, 2)).max()))
+    return worst, moved
+
+
 def test_nonlinear_closed_rest_set_is_isotropic():
+    """Ch 6 ``exc.rest_isotropic``: closed, the pairing at rest vanishes; with the waterfall added, it does not."""
     for closed in (True, False):
         a = nonlinear_system(closed)
-
-        def balance(e):
-            q, n, xo = e[:2], e[2:3], e[3:4]
-            xq, _, _ = a.omega(q, Z0, n)
-            _, vjp = jax.vjp(lambda qq: a.out_f(qq, Z0), q)
-            return xq - vjp(xo)[0]
-
-        def port(e):
-            q, n, xo = e[:2], e[2:3], e[3:4]
-            return jnp.concatenate([n, a.out_f(q, Z0), a.omega(q, Z0, n)[2], xo])
-
-        worst, found = 0.0, 0
-        while found < 4:
-            e = jnp.array(RNG.normal(size=4))
-            for _ in range(40):                                   # Newton on (n, xi_out), with q held
-                F = balance(e)
-                Ju = jax.jacfwd(balance)(e)[:, 2:]
-                e = e.at[2:].add(-jnp.linalg.solve(Ju, F))
-            if not jnp.allclose(balance(e), 0.0, atol=1e-10):
-                continue                                          # no rest point from this start
-            found += 1
-            _, s, vt = np.linalg.svd(np.asarray(jax.jacfwd(balance)(e)))
-            T = vt[2:].T                                          # the tangent plane of the rest set Z
-            V = np.asarray(jax.jacfwd(port)(e)) @ T
-            worst = max(worst, float(np.abs(symplectic(V, 2)).max()))
+        worst, moved = rest_pairing(a, 4, seed=53)
+        assert moved < 1e-12
         assert (worst < 1e-9) == closed
 
 

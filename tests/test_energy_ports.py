@@ -1,18 +1,51 @@
-"""Energy through ports (book Ch 5 ``thm.energy_ports``, plan §5.9 item 92; run notes ``notes/runs/p76e-5c9967d2/`` in the book).
+"""Energy through ports (book Chapter 6, ``sec.energy_ports``: ``thm.energy_ports`` and ``ex.bead_energy``, linked from
+its footnote "The companion code runs this row, a composite with two inputs, and the two regions of ``ex.light_energy``
+through the dynamics functor").
 
-On a linear exact-inclination arrangement whose integrator is a tensor of masses, the kept energy
+For a reader of the book. ``thm.energy_ports`` is about arrangements whose integrator is a tensor of frictionless
+masses and whose inclination field is minus the differential of a quadratic cost, ``Ay`` with ``A`` its own transpose.
+In the library such a tensor of masses, told the duration ``tau``, is ``masses(q0, p0, m, tau)``: state ``(q, p)``,
+look-ahead ``x = q + tau p/m``, update ``(x, p + tau lambda)`` for the load ``lambda`` it receives (``eqn.bead_step``'s
+mass). The *kept energy* (``eqn.kept_energy``) at step ``t`` is ``sum p_i^2/(2 m_i) - 1/2 y_{t-1}^T A y_t``, read off the
+states; the *work* through an interface (``eqn.port_work``) is each inward load paired with the central difference
+``(x_{t+1} - x_{t-1})/2`` of its value. ``run_states(arr, steps)`` runs a closed arrangement through the dynamics functor
+(``PhiK``) and returns its states. The row of ``ex.bead_energy`` is the row of Ch 3 ``ex.bead_chain``: a frictionless
+mass followed by two beads, each bead built as Ch 3 ``eqn.bead_wd`` draws it by ``tests/bead.py`` (a mass and a spring
+nested), the first bead hearing the mass, the second hearing the first, the second's output dropped.
 
-    E(t) = sum p_i^2 / (2 m_i) - (1/2) (A y_{t-1}) (y_t)
+The paragraph's numbers: masses 1, spring constants ``1/4``, duration 1, from the positions ``(8, 0, 0)`` at rest. Run
+from the library's folder with it on the path, as the README's *Run it* says (``PYTHONPATH=. .venv/bin/python example.py``):
 
-changes at each round by the work at the external interface less the work at the internal one, where the work is the inward loads
-paired with the central difference of the values; and it adds over composites. So a closed arrangement keeps it, at every duration.
+    import jax
+    jax.config.update("jax_enable_x64", True)
+    from tests.test_energy_ports import bead_row, run_states
+    arr = bead_row(m=1.0, kappa=0.25, tau=1.0, start=(8.0, 0.0, 0.0))
+    print(arr.label)   # (row . ((mass || (bead_wiring . (mass || spring(0.25)))) || (bead_wiring . (mass || spring(0.25)))))
+    st = run_states(arr, 2)
+    q, p = st[:, [0, 2, 4]], st[:, [1, 3, 5]]
+    print(q)                                      # (8, 0, 0), (8, 0, 0), (6, 2, 0)
+    print(p)                                      # (0, 0, 0), (-2, 2, 0), (-3, 5/2, 1/2)
+    x = q + p                                     # the look-ahead, at duration 1 and mass 1
+    print(0.5 * (p ** 2).sum(1) + 0.125 * (((q[:, 0] - q[:, 1]) ** 2) + (q[:, 1] - q[:, 2]) ** 2))  # Hamiltonian 8, 12, 41/4
+    print(0.5 * (p ** 2).sum(1) + 0.125 * ((q[:, 0] - q[:, 1]) * (x[:, 0] - x[:, 1])
+                                           + (q[:, 1] - q[:, 2]) * (x[:, 1] - x[:, 2])))   # kept energy 8, 8, 8
 
-Every test runs a composed arrangement through ``PhiK`` and reads its label. Every test says which of three things it does (the
-convention of test_rendezvous.py): reproduce a CLOSED FORM, check a DISCRETE ANALOGUE, or merely ILLUSTRATE. All of these could have
-come out otherwise: the balance is an identity in the step, and the tests would fail if the book's step, or its signs, were not the
-ones the proof uses.
+What the tests check, each of which could fail; each runs a composed arrangement through the dynamics functor, reads
+its label, and says whether it reproduces a CLOSED FORM, checks a DISCRETE ANALOGUE, or merely ILLUSTRATEs.
+``test_bead_chain_numbers_and_balance``: the row's positions, momenta and Hamiltonian are the paragraph's, its kept
+energy is 8 at every step, and the first bead's kept energy changes by the work at its two ports, the balance the
+example displays.
+``test_two_input_composite``: three random boxes of masses under one stateless top box, a composite with more than one
+box, at a duration inside the bound and one far past it: each box's balance, the top box's, and the total kept.
+``test_block_keeps_one_half`` and ``test_kept_past_the_bound``: the block on a spring of Ch 2, whose Hamiltonian swings
+while its kept energy stays ``1/2``, also at duration 3, where the block's swing grows. ``test_light_regions``: the
+lattice of ``ex.light_energy`` (in ``6-from-models-to-arrangements.tex``, a chapter the book now leaves out) as two
+regions joined along their cut wires, each region's balance holding and the two works adding to 0.
+``test_driven_region_with_a_clock``: one region driven by an exact solution of Maxwell's equations through a part with
+a clock.
 
-Claude Opus 5.5, session 5c9967d2, 2026-11-05.
+For agents: the heads before 2026-12-01 are in ``notes/P31-B-CH6-CH4-HISTORY-2026-12-01.md``; run notes of the first
+version, ``notes/runs/p76e-5c9967d2/`` in the book, plan §5.9 item 92.
 """
 
 import jax
@@ -25,6 +58,7 @@ from arrangements.hopfield import _tensor_balanced
 from arrangements.interpretation import trivial_omega
 from arrangements.pcK import PhiK
 from arrangements.wiring import compose_seq, trivial_parameter
+from tests.bead import bead, mass_box
 
 jax.config.update("jax_enable_x64", True)
 
@@ -80,28 +114,30 @@ def test_kept_past_the_bound():
     np.testing.assert_allclose(0.5 * p ** 2 + 0.5 * q * (q + tau * p), 0.5, atol=1e-12)
 
 
-def _bead(q0, p0, m, kappa, tau):
-    return Arrangement(P=masses([q0], [p0], [m], tau, "bead"), in_dim_M=0, out_dim_M=0, in_dim_N=1, out_dim_N=1,
-                       out_f=lambda q, m_: q, in_f=lambda q, m_, n: _Z,
-                       omega=exact(lambda q, m_, n: -0.5 * kappa * (q[0] - n[0]) ** 2), label="bead")
-
-
-def test_bead_chain_numbers_and_balance():
-    """CLOSED FORM. Ch 3 ex.bead_chain from (8, 0, 0) at rest, the numbers of Ch 5 ex.bead_energy: the kept energy is 8 at each
-    round, the Hamiltonian 8, 12, 10.25; and each
-    bead's balance holds, its work the inward loads at its two ports against the central differences."""
-    tau, k1, k2 = 1.0, 0.25, 0.25
-    first = Arrangement(P=masses([8.0], [0.0], [1.0], tau, "mass"), in_dim_M=0, out_dim_M=0, in_dim_N=0, out_dim_N=1,
-                        out_f=lambda q, m_: q, in_f=lambda q, m_, n: _Z, omega=zero_form, label="mass")
-    parts = [first, _bead(0.0, 0.0, 1.0, k1, tau), _bead(0.0, 0.0, 1.0, k2, tau)]
+def bead_row(m, kappa, tau, start):
+    """The row of Ch 3 ``ex.bead_chain``: a frictionless mass ``m`` at ``start[0]`` and two beads at ``start[1]`` and
+    ``start[2]``, each a frictionless mass ``m`` and a spring ``kappa`` nested as ``eqn.bead_wd`` draws them
+    (``tests/bead.py``), all at rest; the first bead hears the mass, the second hears the first, and the second's
+    output is dropped. A closed system, its frictionless masses told the duration ``tau``."""
+    first = mass_box(masses([start[0]], [0.0], [m], tau, "mass"))
+    parts = [first] + [bead(masses([y0], [0.0], [m], tau, "mass"), kappa) for y0 in start[1:]]
     route = jnp.asarray([0, 1], dtype=int)  # the first bead hears the mass, the second hears the first; the second's output is dropped
     wire = Arrangement(P=trivial_parameter(), in_dim_M=2, out_dim_M=3, in_dim_N=0, out_dim_N=0, out_f=lambda q, m_: _Z,
                        in_f=lambda q, m_, n: m_[route], omega=zero_form, label="row")
-    arr = compose_seq(_tensor_balanced(parts), wire)
-    assert arr.label.count("bead") == 2 and "mass" in arr.label
+    return compose_seq(_tensor_balanced(parts), wire)
+
+
+def test_bead_chain_numbers_and_balance():
+    """CLOSED FORM. Ch 3 ex.bead_chain from (8, 0, 0) at rest, the numbers of Ch 6 ex.bead_energy: the positions and momenta
+    of its first three states, the Hamiltonian 8, 12, 41/4, the kept energy 8 at each step; and each bead's balance holds,
+    its work the inward loads at its two ports against the central differences."""
+    tau, k1, k2 = 1.0, 0.25, 0.25
+    arr = bead_row(1.0, 0.25, tau, (8.0, 0.0, 0.0))
+    assert arr.label.count("bead_wiring") == 2 and arr.label.count("mass") == 3 and arr.label.count("spring") == 2
     st = run_states(arr, 8)
     q, p = st[:, [0, 2, 4]], st[:, [1, 3, 5]]
     np.testing.assert_allclose(q[:4], [[8, 0, 0], [8, 0, 0], [6, 2, 0], [3, 4.5, 0.5]], atol=1e-12)
+    np.testing.assert_allclose(p[:3], [[0, 0, 0], [-2, 2, 0], [-3, 2.5, 0.5]], atol=1e-12)
     x = q + tau * p
     kept = 0.5 * (p ** 2).sum(1) + k1 / 2 * (q[:, 0] - q[:, 1]) * (x[:, 0] - x[:, 1]) + k2 / 2 * (q[:, 1] - q[:, 2]) * (x[:, 1] - x[:, 2])
     np.testing.assert_allclose(kept, 8.0, atol=1e-12)

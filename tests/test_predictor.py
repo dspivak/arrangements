@@ -1,10 +1,50 @@
-"""A predictor beside a physical system, one-way and active (book Ch 4 ``sec.predictor_active``; book plan
-P84 (g), Claude Opus 5.5, 4eacd80b).
+"""The same predictor, wired two ways: the model gives way to the world, or the world to the model (book Chapter 4,
+``sec.predictor_active``: the paragraph "So the same predictor, with the same wrong model ...", linked from its
+footnote "The companion code builds both arrangements, without the affect and with the share held at 1, and runs them
+at several durations"; the two wirings of ``eqn.predictive_coding_wiring``).
 
-A free mass beside a predictor whose model says the hidden state decays to 0. Heard through the load-free,
-unilateral sensor, the mass never feels the predictor; with the sensor removed, the predictor's prediction error
-comes back along the wire and pulls the mass to where the model says it goes. With learning on, the one-way
-predictor's model learns that the mass does not decay, while the active one makes the mass fit its model.
+For a reader of the book. The library's parts are in ``arrangements/predictor.py``. ``free_mass(m, q0, p0)`` is the
+physical system ``sys``: a frictionless mass ``m`` with no cost of its own, reading out its position. ``predictor(f, o,
+G, eta, mu0, theta0, dy)`` is the modeling predictor of ``def.model_predictor``: its state is the book's estimate ``x``,
+``mu`` in the code (starting at ``mu0``), and a model parameter ``theta`` (starting at ``theta0``); its forecast is ``f(theta, tau, x)``; it hears a
+value ``y`` and sends out its prediction ``o(xhat)``; its response function is ``G``, its learning rate ``eta``. It has
+no share input and no affect output: the share is held at 1, so its pushback on the value it hears is
+``o(xhat) - y``. ``sensor(g, k, dx, dy, y0)`` is the follower of ``ex.follower``, whose report ``y`` moves toward
+``g(q_sys)`` by ``k tau (g(q_sys) - y)`` each step (``k = 1`` here), load-free and unilateral, so no load reaches
+``sys``. ``one_way(sys, sensor, pred)`` is the first wiring, predictive coding; ``active(sys, pred, g)`` is the second,
+the sensor removed and ``g`` drawn as a node in the wiring's in-transfer, so the predictor's load comes back to ``sys``
+as ``(T g)^T (o(xhat) - g(q_sys))``, ``eqn.active_load``. Both transfer out the prediction. ``run(arr, tau, steps)``
+runs either through the dynamics functor, each step told the duration ``tau``. In this file, ``pair(kind, ...)``
+builds the paragraph's pair; ``mass_of`` and ``theta_of`` read the mass's ``(q, p)`` and the model's ``theta`` off a
+state.
+
+The paragraph's numbers: a frictionless mass 1 at rest at position 1; the model ``f(theta, tau, x) = e^{-theta tau} x``
+on ``X = Y = R``, ``o`` and ``g`` the identity, ``theta`` starting at 1; the share held at 1. Run from the library's folder
+with it on the path, as the README's *Run it* says (``PYTHONPATH=. .venv/bin/python example.py``):
+
+    import jax
+    jax.config.update("jax_enable_x64", True)
+    from arrangements.predictor import run
+    from tests.test_predictor import mass_of, pair, theta_of
+    for kind in ("one_way", "active"):
+        arr = pair(kind, eta=1.0)                     # learning on, learning rate 1
+        s = run(arr, 0.1, 600)                        # sixty seconds, at the duration 0.1
+        print(kind, arr.label)
+        print("  mass at", float(mass_of(kind, s)[0][0]), " theta", float(theta_of(kind, s)))
+    # one_way: the mass stays at 1, and theta goes to 0: the model learns that the position does not decay.
+    # active: the mass is pulled to 0, and theta stays above 1/2: the world gives way to the model.
+
+What the tests check, each of which could fail. ``test_predictor_sends_its_prediction`` and
+``test_grouping_transfers_out_the_prediction``: the predictor, and each wiring, send out ``o(xhat)``.
+``test_force_on_system_is_the_prediction_error_pulled_back`` and ``test_force_with_two_observation_maps``: one step of
+the second wiring changes the mass's momentum by ``tau (T g)^T (o(xhat) - g(q))``, with ``o`` and ``g`` the same map or
+two different ones. ``test_one_way_leaves_the_system_alone``: through the sensor the mass coasts exactly as it would
+alone. ``test_active_pulls_the_system_to_the_prediction``: with the model held fixed, the second wiring pulls the mass
+to 0 and the first leaves it at 1. ``test_duration_zero_is_the_identity``. ``test_learning_one_way_learns_the_world_active_moves_it``:
+the paragraph's two extremes, at durations 0.1 and 0.05.
+
+For agents: the heads before 2026-12-01 are in ``notes/P31-B-CH6-CH4-HISTORY-2026-12-01.md``; book plan P84 (g),
+Claude Opus 5.5, 4eacd80b.
 """
 
 import jax

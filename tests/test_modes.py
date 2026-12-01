@@ -1,16 +1,49 @@
-"""Book Ch 5 ``sec.modes``: one chain with two matters (``ex.modes_chain``), and the swing (``ex.swing``) (Claude Opus 5.5,
-d4e65d6e, 2026-11-05).
+"""One cost, rod segments or frictionless masses; and pushing a swing (book Chapter 6, ``sec.modes``: ``ex.modes_chain``,
+linked from its footnote "The companion code runs this one wiring with each matter at shrinking durations, and the
+swing of ``ex.swing`` with a part that has a clock"; ``ex.swing`` and ``exc.swing_drag``).
 
-The library has no tangent arrangements, so a solution is approached by running an arrangement at shrinking durations.
-Every arrangement here is built in ``arr`` and run by the dynamics functor (``Phi`` and ``PhiK``); the expected curves
-are the book's formulas. The push arrives through a part with a clock, label ``(ports . (clock || swing))``.
+For a reader of the book. The book's modes are solutions of a tangent arrangement; the library has no tangent
+arrangements, so a solution is approached here by running an arrangement through the dynamics functor at shrinking
+durations, and compared with the book's formula. ``chain(part, shape)`` is the closed system of ``ex.tangent_heat_chain``
+with joints of conductance 1: three boxes in a row, each filled by ``part`` started at one entry of ``shape``, and two
+``joint()`` couplers, each the cost ``1/2 (x_i - x_{i+1})^2``, so that the cost is ``1/2 x^T K x`` with ``K`` the
+book's matrix, rows ``(1, -1, 0)``, ``(-1, 2, -1)``, ``(0, -1, 1)``. ``rod`` is a rod segment of heat capacity 1, ``mass`` a frictionless mass 1 at rest.
+``run_chain(arr, total, n)`` takes ``n`` steps of duration ``total/n``. The shapes are the eigenvectors of ``K``:
+``(1, 0, -1)`` with eigenvalue 1 and ``(1, -2, 1)`` with eigenvalue 3 (``SHAPES``).
 
-Predictions, written before the first run: (a) three rod segments started at a shape with stiffness eigenvalue ``mu``
-keep the shape and scale by ``e^{-mu t}``; (b) three masses on the same wiring started at that shape keep it and swing as
-``cos(sqrt(mu) t)``; (c) a mass on a spring from rest, pushed by ``cos(nu t)`` at its own rate, follows
-``t sin(nu t) / (2 m nu)``; (d) pushed at ``0.7 nu`` from the mode's state, it follows ``cos(w t) / (kappa - m w^2)``;
-(e) with drag ``gamma``, pushed at ``nu``, it settles to amplitude ``1 / (gamma nu)``. In each, the error against the
-formula halves with the duration, except (e), where it is read at the settled amplitude.
+The swing of ``ex.swing``, ``swing_with_a_push(x0, p0, m, kappa, gamma, rate, tau)``, is a frictionless mass ``m`` on a
+spring ``kappa`` (with a drag ``gamma``, as in ``exc.swing_drag``, when ``gamma > 0``), a system that transfers out its
+position ``x`` and receives a load, the push. The push comes from a part with a clock, ``clock``, whose state is the
+elapsed time ``t`` and which pushes back ``cos(rate t)`` along the wire on which it hears the swing's position; the
+label reads ``(ports . (clock || swing))``. ``positions(arr, n)`` runs it ``n`` steps and returns the swing's position
+at each. Here ``m = 2`` and ``kappa = 3``, so the swing's own angular frequency is ``NU = sqrt(3/2)``.
+
+Run from the library's folder with it on the path, as the README's *Run it* says (``PYTHONPATH=. .venv/bin/python example.py``):
+
+    import jax
+    jax.config.update("jax_enable_x64", True)
+    import numpy as np
+    from tests.test_modes import M, KAPPA, NU, chain, flat, mass, positions, rod, run_chain, swing_with_a_push
+    print(flat(run_chain(chain(rod, [1.0, 0.0, -1.0]), 1.0, 800)))     # about e^{-1} (1, 0, -1): the shape shrinks
+    s = flat(run_chain(chain(mass, [1.0, 0.0, -1.0]), np.pi, 1600))
+    print(s[[0, 2, 4]])                                                 # about cos(pi) (1, 0, -1): the shape swings
+    tau, n = 0.01, 4000                                                 # forty seconds, pushed at its own rate from rest
+    x = positions(swing_with_a_push(0.0, 0.0, M, KAPPA, 0.0, NU, tau), n)
+    print(abs(x[:n // 4]).max(), abs(x).max())       # higher and higher: 1.8 in ten seconds, 8.1 in forty,
+                                                     # near 40 / (2 m nu) = 8.2
+
+What the tests check, each of which could fail; in each the error against the book's formula halves when the duration
+does, except the last, read at its settled amplitude. ``test_rods_keep_the_shape_and_decay``: three rod segments
+started at a shape with eigenvalue ``mu`` keep the shape and shrink as ``e^{-mu t}``.
+``test_masses_keep_the_same_shape_and_swing``: three frictionless masses on the same wiring keep it and swing as
+``cos(sqrt(mu) t)``. ``test_masses_drift_together``: at the rate 0, the frictionless masses started at 0 with
+momenta ``(1, 1, 1)`` drift together, ``x(t) = t (1, 1, 1)``, as ``ex.swing`` ends by saying.
+``test_pushed_at_its_own_rate_it_goes_higher_and_higher``: pushed by ``cos(nu t)`` from rest, the swing follows
+``t sin(nu t)/(2 m nu)``. ``test_pushed_at_the_wrong_rate_it_stays_low``: pushed at ``0.7 nu`` from the mode's state,
+it follows the mode ``cos(0.7 nu t)/(kappa - m (0.7 nu)^2)``. ``test_drag_makes_the_gain_finite``: with a drag
+``gamma = 0.4``, pushed at ``nu``, it settles to the amplitude ``1/(gamma nu)`` of ``exc.swing_drag``.
+
+For agents: the heads before 2026-12-01 are in ``notes/P31-B-CH6-CH4-HISTORY-2026-12-01.md``.
 """
 
 import jax
@@ -53,9 +86,9 @@ def rod(th0):
     )
 
 
-def mass(q0):
+def mass(q0, p0=0.0):
     return Arrangement(
-        P=phase(diagonal(jnp.array([1.0])), init=(jnp.array([q0]), jnp.array([0.0]))),
+        P=phase(diagonal(jnp.array([1.0])), init=(jnp.array([q0]), jnp.array([p0]))),
         in_dim_M=0, out_dim_M=0, in_dim_N=0, out_dim_N=1,
         out_f=lambda q, m: q, in_f=lambda q, m, n: Z, omega=zero_form, label="mass",
     )
@@ -97,6 +130,16 @@ def test_masses_keep_the_same_shape_and_swing():
         assert errors[2] < 1e-2
         np.testing.assert_allclose(errors[0] / errors[1], 2.0, atol=0.25)
         np.testing.assert_allclose(errors[1] / errors[2], 2.0, atol=0.25)
+
+
+def test_masses_drift_together():
+    """``ex.swing``, its last sentence: at the rate 0 the frictionless masses of ``ex.modes_chain`` can drift together,
+    ``x(t) = t (1, 1, 1)``; the joints are never stretched, so every duration gives it exactly."""
+    arr = boxes_and_couplers([mass(0.0, 1.0) for _ in range(3)], [(0, 1), (1, 2)], [joint(), joint()])
+    for total, n in ((1.2, 3), (1.2, 400), (5.0, 50)):
+        s = flat(run_chain(arr, total, n))
+        np.testing.assert_allclose(s[[0, 2, 4]], [total] * 3, atol=1e-12)
+        np.testing.assert_allclose(s[[1, 3, 5]], [1.0] * 3, atol=1e-12)
 
 
 def swing_with_a_push(x0, p0, m, kappa, gamma, rate, tau):

@@ -1,17 +1,47 @@
-"""Book Ch 5 ``sec.linear_tangent``: solutions of linear arrangements add (Claude Opus 5.5, 18e9ed1c, 2026-11-05).
+"""Solutions of linear arrangements add, and two ways to fail (book Chapter 6, ``sec.linear_tangent``: the paragraph
+before ``def.linear_duration_set``, linked from its footnote "The companion code checks ``prop.solutions_add`` on a rod
+segment and a frictionless mass under one coupler, and both failures").
 
-The library has no tangent arrangements, so a solution is approached by running an arrangement at shrinking
-durations, as in ``tests/test_solutions_waiting.py``: each arrangement here is built in ``arr`` and run by the
-dynamics functor ``Phi``. The integrators are the rod segment and the mass; the coupling is linear. One step of such an
-arrangement is already linear in the state and the port data, so superposition is checked exactly at each duration.
+For a reader of the book. ``prop.solutions_add`` says that for rod segments and frictionless masses joined by quadratic
+costs, the sum of two solutions is a solution. The book's solutions are curves in time; the library has no tangent
+arrangements, so here an arrangement is run through the dynamics functor at a duration, and one step of such an
+arrangement is already linear in its state and its port data, so the sum is checked exactly at each step, at
+durations 0.01 and 0.1. ``body()`` is the composite with two boxes: a rod segment of heat capacity ``C = 2``
+(``rod()``) and a frictionless mass ``M = 1/2`` (``mass()``) under one coupler, ``spring_and_port()``, whose cost
+``K/2 (theta - x)^2``, ``K = 3``, joins the rod segment's value ``theta`` and the mass's position ``x``, and which shows
+the position at its one output port. ``run_pushed(arr, s, pushes, duration)`` runs it from the state ``s`` (the rod
+segment's temperature, the mass's position and its momentum, in that order; ``like(arr, values)`` makes one) with the
+given loads received at that output port, one per step, and returns the states and the output values. The paragraph's
+two failures: the *gain*, the out-transfer ``(x, q) |-> q x``, linear in ``x`` at each ``q``, gives the load
+``lambda_q = x lambda`` at ``q``, so doubling ``x`` and the load quadruples it; and the cost ``x^2/2`` on the value an
+internal box receives becomes ``n^4/2`` when the arrangement around it transfers in ``x = n^2``.
 
-Predictions, written before the first run: (a) on a composite with two inputs, a rod segment and a mass under one
-coupler, the run from ``a s + b s'`` under the push ``a l + b l'`` is ``a`` times the first run plus ``b`` times the
-second, at every step, up to rounding; (b) the same with an identity composed in, so the unit changes nothing;
-(c) the closed composite's state approaches ``expm(tau G)`` with error that halves with the duration, where ``G`` is
-its differential equation as a matrix; (d) a gain, out-transfer ``(x, q) |-> q x``, is linear in ``x`` at each ``q`` and
-fails (a), by a factor of ``2`` when both ``x`` and the load are doubled; (e) a quadratic cost ``x^2 / 2`` under an
-in-transfer ``n |-> n^2`` has a composite effort field that is not linear, ``8`` times at twice the point.
+Run from the library's folder with it on the path, as the README's *Run it* says (``PYTHONPATH=. .venv/bin/python example.py``):
+
+    import jax
+    jax.config.update("jax_enable_x64", True)
+    import jax.numpy as jnp
+    from tests.test_linear_superposition import body, like, lin, run_pushed
+    arr = body()
+    print(arr.label)                                  # (spring_and_port . (rod || mass))
+    s0, s1 = like(arr, [0.3, -1.0, 0.7]), like(arr, [1.1, 0.4, -0.2])
+    push0, push1 = [jnp.array([0.5])] * 5, [jnp.array([-1.0])] * 5   # loads at the output port, five steps
+    st0, _ = run_pushed(arr, s0, push0, 0.1)
+    st1, _ = run_pushed(arr, s1, push1, 0.1)
+    st, _ = run_pushed(arr, lin(2.0, s0, -3.0, s1), [2 * a - 3 * b for a, b in zip(push0, push1)], 0.1)
+    print(abs(st - (2 * st0 - 3 * st1)).max())       # 0 up to rounding: twice the first minus three times the second
+
+What the tests check, each of which could fail. ``test_branching_composite_superposes_at_every_step``: on ``body()``,
+the run from ``a s + b s'`` under the loads ``a l + b l'`` is ``a`` times the first run plus ``b`` times the second, at
+every step. ``test_the_unit_keeps_superposition_and_changes_nothing``: the same with an identity composed in, which
+changes no step. ``test_closed_composite_approaches_the_exponential_of_its_matrix``: closed by a plain spring, the
+composite's state approaches the solution of its differential equation, ``expm(tau G) s0``, with an error that halves
+when the duration does. ``test_a_gain_is_not_in_the_class``: one step of the gain, from ``q = 0``, moves ``q`` four
+times as far when both ``x`` and the load are doubled. ``test_a_square_in_transfer_makes_a_quadratic_cost_quartic``:
+the cost ``x^2/2`` under the in-transfer ``n |-> n^2`` has inclination field ``-2 n^3``, eight times as large at
+twice ``n``.
+
+For agents: the heads before 2026-12-01 are in ``notes/P31-B-CH6-CH4-HISTORY-2026-12-01.md``.
 """
 
 import jax
