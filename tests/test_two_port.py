@@ -14,8 +14,10 @@ import numpy as np
 import pytest
 
 from arrangements.interpretation import trivial_omega
-from arrangements.magnetism import (coils_spring, core_flux, cost_part, dipole_cost, floating_coupler, magnet, motor_winding,
-                                    resistor_cost, rotor, select, tank, two_port, wire)
+from arrangements import feeding_parts as fp
+from arrangements import motor as mo
+from arrangements.magnetism import (coils_spring, core_flux, cost_part, dipole_cost, floating_coupler, magnet,
+                                    resistor_cost, select, tank, two_port, wire)
 from arrangements.pcK import PhiK
 from arrangements.wiring import compose_seq, tensor_arrangements
 
@@ -116,16 +118,25 @@ def test_T3_envelope_rate(tau, rate_want):
     assert rate == pytest.approx(rate_want, abs=1e-4)
 
 
-@pytest.mark.parametrize("tau,band_want,period_want", [(0.5, 0.2734, 4.3468), (0.1, 0.03805, 4.4392), (0.01, 0.003561, 4.4428)])
+def on_two_port(C, s0, tau, K, L, J, b):
+    """The library's motor (``motor.motor``, book plan P119) on the two-port capacitor's voltage, its flux port unread, the
+    duty held at 1, the shaft unread, one Euler round each. State ``(phi, s)`` of the capacitor, ``(theta, p)`` of the wheel,
+    ``phi`` of the winding. Until P119 W1 and W2 ran a two-port rotor under a stateless winding cost; that motor is gone."""
+    cap = fp.discard(two_port(C, s0, tau), [0], "cap2 voltage")
+    m = mo.motor(mass=J, kt=K, inductance=L, drag=b, h=tau)
+    return fp.discard(fp.send(mo.drive(cap, m), {0: 1.0}, "duty 1"), [0], "motor on cap2")
+
+
+@pytest.mark.parametrize("tau,band_want,period_want", [(0.5, 6.7596e20, 4.9229), (0.1, 72288.6, 4.51934),
+                                                       (0.01, 1.15986, 4.44316)])
 def test_W1_motor_lossless(tau, band_want, period_want):
-    """DISCRETE ANALOGUE. W1: motor at positive responses, C = L = K = J = 1, one round, time 60: period toward 2 pi / sqrt 2 =
-    4.4429, energy band shrinking with tau, C v + J w / K constant to rounding. RESULTS: band 0.2734, 0.03805, 0.003561; period
-    4.3468, 4.4392, 4.4428; drift 3e-15."""
+    """DISCRETE ANALOGUE. W1: the lossless motor, C = L = K = J = 1, one round, time 60: period toward 2 pi / sqrt 2 = 4.4429
+    and C v + J w / K constant to rounding, as before P119. The energy band is not: the motor's winding and wheel step by
+    Euler's rule, which gains energy (Ch 6, ``test_stored_flux.py``), so the band is 1.16 at tau = 0.01 where the two-port motor
+    held 0.0036. Measured by P119's run (1e20c8ca, 2026-12-02)."""
     C, L, K, J = 1.0, 1.0, 1.0, 1.0
-    arr = wire([two_port(C, 1.0, tau), rotor(J, 0.0, tau)], motor_winding(K, L))
-    assert arr.label == "(winding(K=1,L=1) . (cap2 || rotor))"
-    s, f = runner(arr)
-    E = lambda x: x[1] ** 2 / (2 * C) + x[3] ** 2 / (2 * J) + (x[0] - K * x[2]) ** 2 / (2 * L)
+    s, f = runner(on_two_port(C, 1.0, tau, K, L, J, 0.0))
+    E = lambda x: x[1] ** 2 / (2 * C) + x[3] ** 2 / (2 * J) + (x[4] - K * x[2]) ** 2 / (2 * L)
     inv = lambda x: x[1] + x[3] / K
     x = flat(s)
     e0, i0 = E(x), inv(x)
@@ -138,7 +149,7 @@ def test_W1_motor_lossless(tau, band_want, period_want):
         trace.append(x[3])
     assert band == pytest.approx(band_want, rel=2e-3)
     assert period_of(trace, tau) == pytest.approx(period_want, abs=1e-3)
-    assert dinv < 1e-14
+    assert dinv < 1e-12   # rounding: the values it sums grow with the energy (2.8e-14 at tau = 0.1)
 
 
 @pytest.mark.parametrize("K,speed_want,volts_want", [(1.0, 0.81826, 0.818), (2.0, 0.47551, 0.951)])
@@ -146,13 +157,14 @@ def test_W2_motor_spins_up(K, speed_want, volts_want):
     """DISCRETE ANALOGUE. W2: a capacitor of 1000 at 1 volt as the battery, drag b = 0.5 on the rotor's speed, tau = 0.01, time 400.
     RESULTS: the speed is the battery's voltage now over K, and the current b w / K: 0.81826 against 0.81816 at K = 1, 0.47551 against
     0.47551 at K = 2. The prediction "as the battery barely falls" was false: drag draws it down to 0.818 at K = 1, so the speed is
-    not yet V / K. (The voltage 0.951 at K = 2 is read off this test, not stated in RESULTS.)"""
+    not yet V / K. (The voltage 0.951 at K = 2 is read off this test, not stated in RESULTS.) Since P119 the motor is the
+    library's ``motor.motor`` on the capacitor's voltage (``on_two_port``); every number held to the tolerances below."""
     C, L, J, b, V, tau = 1000.0, 0.5, 1.0, 0.5, 1.0, 0.01
-    s, f = runner(wire([two_port(C, C * V, tau), rotor(J, 0.0, tau)], motor_winding(K, L, b=b)))
+    s, f = runner(on_two_port(C, C * V, tau, K, L, J, b))
     for _ in range(int(round(400 / tau))):
         s = f(s)
     x = flat(s)
-    speed, volts, cur = x[3] / J, x[1] / C, (x[0] - K * x[2]) / L
+    speed, volts, cur = x[3] / J, x[1] / C, (x[4] - K * x[2]) / L
     assert speed == pytest.approx(speed_want, abs=1e-5)
     assert speed == pytest.approx(volts / K, abs=2e-4)
     # RESULTS gives no number for the current. The gap is 4e-4 at K = 1, which is J dw/dt / K as the battery falls (dV/dt = -i / C).

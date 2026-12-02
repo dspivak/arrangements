@@ -5,7 +5,8 @@ David, 2026-11-10 (session 2524b69e): "please change ch6 so that it's the ch2 ve
 The typing is Ch 2's. A capacitor is ``sec.kcl``'s: state its charge, reads out its voltage. A coil is the inertial pipe of
 ``ex.pipe_momentum`` with charge in place of water: it stores its flux ``phi``, receives the voltages at its two ends, has the
 internal inclination ``q1 - q2`` and returns its current ``phi / L``, ``-`` to the first end and ``+`` to the second. A transformer's
-winding and a motor's winding are the same part with one more port, the core's flux or the rotor's angle.
+winding is the same part with one more port, the core's flux. The motor, whose winding has the rotor's angle as that port, is
+``motor.motor`` (book plan P119); Ch 6's motor is it plugged into a ``tank`` (``tests/test_stored_flux.py``).
 
 Each part is an integrand (a readout and a tangent response), stepped by a rule of ``light_tank.lift``: ``"rk4"``, ``"mid"`` or
 ``"euler"``. The differential equation is what the book states; Euler's step gains energy (``tests/test_stored_flux.py``).
@@ -82,19 +83,3 @@ def core_flux(g: float, Phi0: float, rule: str, tau: float, K: int = 1) -> Arran
     return _box(lift(rule, lambda s: s, lambda s, xi: g * xi, [Phi0], 1, tau, K), f"coreFlux(g={g:g})")
 
 
-def rotor(J: float, theta0: float, p0: float, b: float, rule: str, tau: float, K: int = 1) -> Arrangement:
-    """A rotor: state (angle, angular momentum), reads out its angle, rate ``(p/J, torque - b p/J)``; ``b`` is its drag."""
-    P = lift(rule, lambda s: s[:1], lambda s, xi: jnp.array([s[1] / J, xi[0] - b * s[1] / J]), [theta0, p0], 1, tau, K)
-    return _box(P, f"rotor(J={J:g},b={b:g})")
-
-
-def motor_winding(Kc: float, L: float, phi0: float, rule: str, tau: float, K: int = 1) -> Arrangement:
-    """A motor's winding, from the voltage ``m[0]`` to ground, on a rotor at the angle ``m[1]``: state its flux ``phi``, rate
-    ``m[0]``, current ``i = (phi - Kc m[1]) / L``, pushback ``-i`` on the voltage and the torque ``Kc i`` on the angle."""
-    P = lift(rule, lambda s: s, lambda s, xi: xi, [phi0], 1, tau, K)
-
-    def omega(phi, m):
-        i = (phi[0] - Kc * m[1]) / L
-        return (m[:1], jnp.array([-i, Kc * i]))
-
-    return _hears(P, 2, omega, f"motorWinding(K={Kc:g},L={L:g})")

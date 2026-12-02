@@ -158,6 +158,7 @@ things from it worth knowing before you trust a number:
 | `learning.py` | gradient descent with backpropagation |
 | `attention.py` | the attention operad: placements, transfers, substitution, spatial kernels |
 | `leapfrog.py`, `rk4.py`, `pc2.py`, `pcK.py` | multi-stage integrators (functoriality open) |
+| `motor.py` | the motor: a switched winding on a wheel, inputs voltage and signed duty, output shaft angle; a battery and `drive` plug it in |
 | examples | `amplifier`, `dc_motor`, `lc_circuit`, `kuramoto`, `hopfield`, `replicator`, `moleculardyn`, `reaction_network`, `logic`, `control`, `gyroscope`, `system_id`, `pinn` |
 
 `arrangements` and `arrangements-demo` are installed as scripts: the first builds and

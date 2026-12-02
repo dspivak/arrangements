@@ -13,7 +13,9 @@ import pytest
 from arrangements.interpretation import trivial_omega
 from arrangements.magnetism import cost_part, resistor_cost, select
 from arrangements.pcK import PhiK
-from arrangements.stored_flux import coil, coils, core_flux, ground_v, motor_winding, rotor, tank, winding
+from arrangements import feeding_parts as fp
+from arrangements import motor as mo
+from arrangements.stored_flux import coil, coils, core_flux, ground_v, tank, winding
 from arrangements.wiring import compose_seq, tensor_arrangements
 
 jax.config.update("jax_enable_x64", True)
@@ -113,13 +115,17 @@ def test_g4_transformer_with_a_stored_core(g, gap_want, end_want):
 
 
 def motor(Kc, b, C, s0, rule, tau):
-    parts = tensor_arrangements([tank(C, s0, rule, tau), rotor(1.0, 0.0, 0.0, b, rule, tau)])
-    return compose_seq(parts, motor_winding(Kc, 1.0, 0.0, rule, tau))
+    """Ch 6 ``ex.motor``: the library's motor (``motor.motor``, book plan P119) with mass 1, inductance 1, no resistance and
+    the drag ``b``, plugged into a tank as its battery, the duty held at 1 and the shaft left unread."""
+    assert rule == "rk4"
+    m = mo.motor(mass=1.0, kt=Kc, inductance=1.0, drag=b, stages=4, h=tau)
+    return fp.discard(fp.send(mo.drive(tank(C, s0, rule, tau), m), {0: 1.0}, "duty 1"), [0], "Ch 6 motor")
 
 
 def test_g5_motor_without_drag():
     X = trace(motor(2.0, 0.0, 1.0, 1.0, "rk4", 0.02), 1000)   # s, theta, p, phi
-    assert motor(2.0, 0.0, 1.0, 1.0, "rk4", 0.02).label == "(motorWinding(K=2,L=1) . (tank(1) || rotor(J=1,b=0)))"
+    label = motor(2.0, 0.0, 1.0, 1.0, "rk4", 0.02).label
+    assert "tank(1)" in label and "motor wheel(mass=1,drag=0)" in label and "motor winding(kt=2,L=1,R=0)" in label
     assert np.abs(X[:, 0] + X[:, 2] / 2.0 - 1.0).max() < 1e-12
     i = X[:, 3] - 2.0 * X[:, 1]
     E = X[:, 0] ** 2 / 2 + i ** 2 / 2 + X[:, 2] ** 2 / 2

@@ -40,6 +40,7 @@ from . import kuramoto
 from . import lc_circuit
 from . import logic
 from . import moleculardyn
+from . import motor
 from . import pinn
 from . import reaction_network
 from . import replicator
@@ -96,6 +97,7 @@ __all__ = [
     "lc_circuit",
     "logic",
     "moleculardyn",
+    "motor",
     "pinn",
     "reaction_network",
     "replicator",

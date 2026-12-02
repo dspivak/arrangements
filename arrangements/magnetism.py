@@ -18,8 +18,10 @@ stateless part returning ``e v x B`` on the position coordinates and nothing on 
 
 A third, *proposed* (book plan §5.9 item 90; the last section of this file): the *two-port capacitor*, one box with a charge
 and a flux coordinate, a load on either port adding to the charge. Ch 2's tank is a quotient of it, part by part. A resistor is
-then an exact cost on the voltage ports, a coil a stateless spring on the flux ports, and a motor's rotor the same box with
-moment of inertia in the capacitance slot.
+then an exact cost on the voltage ports, and a coil a stateless spring on the flux ports. The motor this file had in that
+typing (a two-port rotor and a stateless winding cost) was replaced by the library's one motor, ``motor.motor``, at book plan
+P119 (David, 2026-12-02: "every instance of "motor" uses this one"); ``tests/test_two_port.py`` W1 and W2 run it on the
+two-port capacitor's voltage.
 """
 
 from __future__ import annotations
@@ -273,7 +275,7 @@ def two_port(C: float, s0: float, tau: float, phi0: float = 0.0, label: str = "c
     ``phi' = phi + tau s/C``. Unital: at ``tau = 0`` nothing moves.
 
     With ``f(phi, v) = v``, ``g(phi, s) = s`` it maps to Ch 2's ``tank`` by a morphism of integrators. A mass with position
-    ``phi`` and momentum ``s`` is the same box, so ``rotor`` and ``magnet`` below are built from it.
+    ``phi`` and momentum ``s`` is the same box, so ``magnet`` below is built from it.
     Claude Opus 5.5, session 5c9967d2, 2026-11-05."""
     P = CotCoalgK(Q_dim=2, init=jnp.array([float(phi0), float(s0)]),
                   reads=(lambda p: jnp.array([p[0] + tau * p[1] / C, p[1] / C]),),
@@ -308,24 +310,6 @@ def resistor_cost(kappa: float, port_a: int, port_b: int, n_ports: int) -> Arran
     ``resistor_damper``, what it returns lands on the voltage ports, which the two-port capacitor adds to the charge.
     Claude Opus 5.5, session 5c9967d2, 2026-11-05."""
     return cost_part(n_ports, lambda m: 0.5 * kappa * (m[port_a] - m[port_b]) ** 2, f"R({kappa:g})")
-
-
-def rotor(J: float, ell0: float, tau: float, theta0: float = 0.0) -> Arrangement:
-    """A motor's rotor, retyped with a positive response (§5.9 item 90, W1): the two-port box with moment of inertia ``J`` in
-    the capacitance slot, state (angle, angular momentum), reading out (angle headed to, angular speed).
-    Claude Opus 5.5, session 5c9967d2, 2026-11-05."""
-    return two_port(J, ell0, tau, phi0=theta0, label="rotor")
-
-
-def motor_winding(K: float, L: float, b: float = 0.0) -> Arrangement:
-    """The winding of a motor (§5.9 item 90, W1, W2): P76's ``winding`` with the rotor's angle in place of a core's flux, on the
-    ports (flux, voltage, angle, speed), one stateless cost ``(phi - K theta)^2 / 2L``. So its load on the flux is the current
-    ``i`` and on the angle the torque ``K i``, both one derivative, and no gyrator. ``b`` adds the drag ``b w^2 / 2`` on the
-    speed port. Claude Opus 5.5, session 5c9967d2, 2026-11-05."""
-    if b == 0.0:
-        return cost_part(4, lambda m: (m[0] - K * m[2]) ** 2 / (2 * L), f"winding(K={K:g},L={L:g})")
-    return cost_part(4, lambda m: (m[0] - K * m[2]) ** 2 / (2 * L) + 0.5 * b * m[3] ** 2,
-                     f"winding(K={K:g},L={L:g})+drag({b:g})")
 
 
 def magnet(x: float, y: float, a: float, tau: float, m: float = 1.0, I: float = 1.0,
